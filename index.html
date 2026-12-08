@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Focus Tracker" />
+  <title>Focus Tracker</title>
+
+  <!-- App Icon (SVG Favicon & Apple Touch Icon) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%23020617'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='115' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='165' fill='none' stroke='%2322c55e' stroke-width='34'/%3E%3Ccircle cx='256' cy='256' r='95' fill='none' stroke='%23facc15' stroke-width='20' stroke-dasharray='45 25'/%3E%3Cpath d='M275 145 L205 265 H262 L240 370 L320 245 H260 Z' fill='%2322c55e'/%3E%3C/svg%3E" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="web-manifest" rel="manifest" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@500;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Rubik', 'Assistant', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes urgentPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55), inset 0 0 40px rgba(239, 68, 68, 0.25);
+        border-color: #ef4444;
+      }
+      50% {
+        box-shadow: 0 0 35px 8px rgba(239, 68, 68, 0.75), inset 0 0 70px rgba(239, 68, 68, 0.45);
+        border-color: #fca5a5;
+      }
+    }
+    .urgent-pulse {
+      animation: urgentPulse 1.1s infinite ease-in-out;
+    }
+    @keyframes greenGlow {
+      0%, 100% {
+        box-shadow: 0 0 25px rgba(34, 197, 94, 0.22);
+      }
+      50% {
+        box-shadow: 0 0 45px rgba(34, 197, 94, 0.42);
+      }
+    }
+    .green-glow {
+      animation: greenGlow 2s infinite ease-in-out;
+    }
+    @keyframes bouncePop {
+      0% { transform: scale(0.5); opacity: 0; }
+      65% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: bouncePop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-slate-950 text-slate-50 selection:bg-emerald-500 selection:text-slate-950">
+
+  <div id="app" class="w-full max-w-md mx-auto min-h-screen flex flex-col p-4 sm:p-6 relative"></div>
+
+  <div id="modal-container"></div>
+
+  <script>
+    // --- Dynamic App Icon & PWA Manifest Generator ---
+    (function setupAppIconAndManifest() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // Background rounded square
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#020617');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 512, 512, 115);
+        ctx.fill();
+
+        // Outer green focus ring
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 34;
+        ctx.beginPath();
+        ctx.arc(256, 256, 165, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner amber dashed ring
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 18;
+        ctx.setLineDash([45, 25]);
+        ctx.beginPath();
+        ctx.arc(256, 256, 100, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Lightning bolt icon in center
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(278, 145);
+        ctx.lineTo(202, 268);
+        ctx.lineTo(262, 268);
+        ctx.lineTo(238, 372);
+        ctx.lineTo(322, 244);
+        ctx.lineTo(260, 244);
+        ctx.closePath();
+        ctx.fill();
+
+        const pngDataUrl = canvas.toDataURL('image/png');
+        const appleIconEl = document.getElementById('apple-touch-icon');
+        if (appleIconEl) appleIconEl.href = pngDataUrl;
+
+        const manifestObj = {
+          name: 'Focus Tracker',
+          short_name: 'Focus',
+          description: 'ADHD Focus Timer & Rewards App',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#090d16',
+          theme_color: '#090d16',
+          icons: [
+            {
+              src: pngDataUrl,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestEl = document.getElementById('web-manifest');
+        if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
+      } catch (e) {}
+    })();
+
+    // --- Translations (Hebrew & English) ---
+    const I18N = {
+      he: {
+        dir: 'rtl',
+        sharpFocus: 'מצב פוקוס חד',
+        subtitle: 'מגדירים זמן. מנצחים את השעון. אוספים פרסים.',
+        onTimeStat: 'בזמן',
+        overtimeStat: 'בחריגה',
+        giftShop: 'חנות המתנות',
+        giftShopSub: 'החלף מטבעות בזמן איכות ופרסים',
+        shareBtn: 'שלח לתלמיד / התקן כאפליקציה 📲',
+        howManyExercises: 'כמה משימות יש לך עכשיו?',
+        continueBtn: 'המשך',
+        exerciseXofY: (x, y) => `משימה ${x} מתוך ${y}`,
+        exerciseXslashY: (x, y) => `משימה ${x} / ${y}`,
+        howLongExercise: 'כמה זמן תיקח המשימה?',
+        max30Mins: 'עד 120 דקות למשימה',
+        minutesLabel: 'דקות',
+        minShort: 'דק׳',
+        letsStart: 'יאללה, התחל! 🚀',
+        overtimeWarning: '⚠️ חריגה מהזמן! סיים מהר!',
+        lastPushWarning: '⚡ הזמן אוזל! פוש אחרון!',
+        fullFocusStatus: '🎯 בפוקוס מלא',
+        doneBtn: 'סיימתי!',
+        champTitle: 'אלוף! סיימת בזמן!',
+        overtimeTitle: 'סיימת! בפעם הבאה נספיק בזמן',
+        savedTimeMsg: (d) => `חסכת ${d} מהזמן שהגדרת!`,
+        overtimeMsg: (d) => `חרגת ב-${d}`,
+        earnedThisExercise: 'הרווחת במשימה הזו',
+        toSessionSummary: 'לסיכום הסשן 🏁',
+        toShortBreak: 'להפסקה קצרה ☕',
+        breakBeforeExercise: (n) => `הפסקה לפני משימה ${n}`,
+        breakTimeTitle: 'זמן הפסקה! 🔋',
+        howManyBreakMins: 'כמה דקות הפסקה בא לך?',
+        taskNameQuestion: 'מה המשימה?',
+        taskNamePlaceholder: 'למשל: קריאת ספר, 5 תרגילים בחשבון',
+        freeLabel: 'חינם',
+        freeRedeemBtn: 'קח! 🤗',
+        freeHugNote: 'חיבוק הוא תמיד חינם — עצם הניסיון מספיק 🤗',
+        breakMinutesLabel: 'כמה דקות הפסקה?',
+        startBreakBtn: (m) => `התחל הפסקה (${m} דק׳) ▶️`,
+        breakTimesSettingsTitle: '⏱️ זמני הפסקה מהירים',
+        addBreakMinutesPlaceholder: 'דקות (למשל 7)',
+        breakMinutesAddedToast: 'זמן הפסקה נוסף!',
+        minOneBreakTimeToast: 'חייב להישאר לפחות זמן הפסקה אחד',
+        oneMinute: '1 דקה',
+        xMinutes: (m) => `${m} דקות`,
+        breakRemaining: 'זמן הפסקה שנותר',
+        randomBreakTaskBadge: '🎲 משימת הפסקה מוגרלת',
+        rollAnotherTask: 'הגרל משימה אחרת 🎲',
+        skipBreakNext: 'דלג על הפסקה / למשימה הבאה',
+        sessionSummaryTitle: 'סיכום סשן 🎯',
+        earnedInSession: 'צברת בסשן:',
+        finishedOnTimeCount: (g, t) => `סיימת בזמן ${g} מתוך ${t} משימות`,
+        exerciseNum: (n) => `משימה ${n}`,
+        finishedOnTimeDetail: (d) => `נגמר בזמן! (נשארו ${d})`,
+        overtimeDetail: (d) => `חריגה של ${d}`,
+        homeBtn: 'מסך הבית 🏠',
+        chooseGift: 'בחר מתנה למימוש:',
+        doneEditing: 'סיום עריכה ✓',
+        editShop: 'עריכת חנות ✏️',
+        addNewGiftHeader: '+ הוספת מתנה חדשה לחנות',
+        giftNamePlaceholder: 'שם המתנה (למשל: פיצה)',
+        giftCostPlaceholder: 'מחיר במטבעות (0 = חינם)',
+        addBtn: 'הוסף',
+        saveBtn: 'שמור',
+        redeemBtn: 'מימוש!',
+        notEnoughCoinsBtn: 'חסר 🪙',
+        notEnoughCoinsToast: 'אין מספיק מטבעות עדיין 💪',
+        fillValidGiftToast: 'נא למלא שם מתנה ומחיר תקין',
+        giftAddedToast: 'המתנה נוספה לחנות! 🎁',
+        redeemConfirmTitle: (t) => `לממש "${t}"?`,
+        redeemConfirmMsg: (c) => `פעולה זו תוריד ${c} מטבעות מהיתרה שלך.`,
+        yayRedeemed: 'יש! מימשת מתנה!',
+        soFunBtn: 'איזה כיף! 🎉',
+        settingsTitle: 'הגדרות ונתונים ⚙️',
+        progressTracker: '📊 מעקב התקדמות (Tracker)',
+        totalExercises: 'סה״כ משימות',
+        onTimeGreen: 'בזמן (ירוק)',
+        successRate: 'אחוז הצלחה',
+        soundsTitle: '🔊 צלילים והתראות',
+        soundsSub: 'צליל ניצחון והתראה כשהזמן נגמר',
+        activeLabel: 'פעיל',
+        mutedLabel: 'מושתק',
+        editShopSettingsTitle: '🎁 עריכת חנות המתנות',
+        editShopSettingsSub: 'הוספה או שינוי מחירים של פרסים',
+        editShopBtn: 'ערוך חנות',
+        breakTasksSettingsTitle: '🎲 משימות להפסקה',
+        addBreakTaskPlaceholder: 'הוסף משימת הפסקה (למשל: 10 כפיפות)',
+        breakTaskAddedToast: 'משימת הפסקה נוספה!',
+        minOneTaskToast: 'חייבת להישאר לפחות משימה אחת',
+        resetAllBtn: 'איפוס נתונים ומטבעות',
+        resetConfirmTitle: 'איפוס כל הנתונים?',
+        resetConfirmMsg: 'כל המטבעות, ההיסטוריה והשינויים יחזרו לברירת המחדל.',
+        resetDoneToast: 'הנתונים אופסו בהצלחה',
+        goHomeConfirmTitle: 'לחזור למסך הבית?',
+        goHomeConfirmMsg: 'הסשן הנוכחי ייעצר (המטבעות שכבר צברת שמורים).',
+        cancelBtn: 'ביטול',
+        confirmBtn: 'אישור',
+        secondsUnit: 'שניות',
+        minutesUnit: 'דקות',
+        shareModalTitle: '📲 התקנה כאפליקציה ושליחה לתלמיד',
+        shareModalDesc: 'שלחו את הקישור לתלמיד בוואטסאפ, או הוסיפו אותו למסך הבית בטלפון כדי שיופיע כאפליקציה עם אייקון:',
+        copyLinkBtn: 'העתק קישור לאפליקציה 📋',
+        whatsappShareBtn: 'שלח בוואטסאפ לתלמיד 💬',
+        downloadHtmlBtn: 'הורד קובץ אפליקציה למכשיר (HTML) 📥',
+        downloadStartedToast: 'הקובץ Focus-Tracker.html יורד למכשיר! 📥',
+        linkCopiedToast: 'הקישור הועתק! אפשר להדביק ולשלוח לתלמיד ✅',
+        iphoneGuideTitle: '📱 אייפון (Safari):',
+        iphoneGuideSteps: 'לחצו על כפתור השיתוף (ריבוע עם חץ למעלה) למטה ← בחרו "הוסף למסך הבית" (Add to Home Screen).',
+        androidGuideTitle: '🤖 אנדרואיד (Chrome):',
+        androidGuideSteps: 'לחצו על 3 הנקודות למעלה ← בחרו "התקן אפליקציה" או "הוסף למסך הבית".',
+        closeBtn: 'סגור',
+        whatsappInviteText: 'היי! הנה אפליקציית Focus Tracker שלנו 🎯🚀 פתח את הקישור והוסף למסך הבית בטלפון:'
+      },
+      en: {
+        dir: 'ltr',
+        sharpFocus: 'Sharp Focus Mode',
+        subtitle: 'Set your time. Beat the clock. Earn rewards.',
+        onTimeStat: 'On Time',
+        overtimeStat: 'Overtime',
+        giftShop: 'Reward Shop',
+        giftShopSub: 'Trade coins for quality time & prizes',
+        shareBtn: 'Send to Student / Install App 📲',
+        howManyExercises: 'How many tasks do you have now?',
+        continueBtn: 'Continue',
+        exerciseXofY: (x, y) => `Task ${x} of ${y}`,
+        exerciseXslashY: (x, y) => `Task ${x} / ${y}`,
+        howLongExercise: 'How long will this task take?',
+        max30Mins: 'Up to 120 minutes per task',
+        minutesLabel: 'Minutes',
+        minShort: 'min',
+        letsStart: "Let's Go! 🚀",
+        overtimeWarning: '⚠️ Overtime! Finish fast!',
+        lastPushWarning: '⚡ Time is running out! Final push!',
+        fullFocusStatus: '🎯 Full Focus',
+        doneBtn: 'Done!',
+        champTitle: 'Champion! Finished on time!',
+        overtimeTitle: 'Done! Next time we beat the clock',
+        savedTimeMsg: (d) => `You saved ${d} from your goal!`,
+        overtimeMsg: (d) => `Went over by ${d}`,
+        earnedThisExercise: 'Earned in this task',
+        toSessionSummary: 'Session Summary 🏁',
+        toShortBreak: 'Short Break ☕',
+        breakBeforeExercise: (n) => `Break before Task ${n}`,
+        breakTimeTitle: 'Break Time! 🔋',
+        howManyBreakMins: 'How many minutes of break?',
+        taskNameQuestion: 'What is the task?',
+        taskNamePlaceholder: 'e.g. Read a book, 5 math problems',
+        freeLabel: 'Free',
+        freeRedeemBtn: 'Take it! 🤗',
+        freeHugNote: 'A hug is always free — trying is enough 🤗',
+        breakMinutesLabel: 'How many break minutes?',
+        startBreakBtn: (m) => `Start break (${m} min) ▶️`,
+        breakTimesSettingsTitle: '⏱️ Quick Break Lengths',
+        addBreakMinutesPlaceholder: 'Minutes (e.g. 7)',
+        breakMinutesAddedToast: 'Break length added!',
+        minOneBreakTimeToast: 'At least one break length must remain',
+        oneMinute: '1 Minute',
+        xMinutes: (m) => `${m} Minutes`,
+        breakRemaining: 'Break time remaining',
+        randomBreakTaskBadge: '🎲 Random Break Activity',
+        rollAnotherTask: 'Roll Another Activity 🎲',
+        skipBreakNext: 'Skip Break / Next Task',
+        sessionSummaryTitle: 'Session Summary 🎯',
+        earnedInSession: 'Earned in session:',
+        finishedOnTimeCount: (g, t) => `Finished on time: ${g} of ${t} tasks`,
+        exerciseNum: (n) => `Task ${n}`,
+        finishedOnTimeDetail: (d) => `Finished on time! (${d} left)`,
+        overtimeDetail: (d) => `Overtime by ${d}`,
+        homeBtn: 'Home 🏠',
+        chooseGift: 'Choose a reward to redeem:',
+        doneEditing: 'Done Editing ✓',
+        editShop: 'Edit Shop ✏️',
+        addNewGiftHeader: '+ Add New Reward to Shop',
+        giftNamePlaceholder: 'Reward name (e.g., Pizza)',
+        giftCostPlaceholder: 'Cost in coins (0 = free)',
+        addBtn: 'Add',
+        saveBtn: 'Save',
+        redeemBtn: 'Redeem!',
+        notEnoughCoinsBtn: 'Need 🪙',
+        notEnoughCoinsToast: 'Not enough coins yet 💪',
+        fillValidGiftToast: 'Please enter a valid name and price',
+        giftAddedToast: 'Reward added to shop! 🎁',
+        redeemConfirmTitle: (t) => `Redeem "${t}"?`,
+        redeemConfirmMsg: (c) => `This will deduct ${c} coins from your balance.`,
+        yayRedeemed: 'Awesome! Reward Redeemed!',
+        soFunBtn: 'Woohoo! 🎉',
+        settingsTitle: 'Settings & Stats ⚙️',
+        progressTracker: '📊 Progress Tracker',
+        totalExercises: 'Total Tasks',
+        onTimeGreen: 'On Time (Green)',
+        successRate: 'Success Rate',
+        soundsTitle: '🔊 Sounds & Alerts',
+        soundsSub: 'Victory chime & time-up alert',
+        activeLabel: 'On',
+        mutedLabel: 'Muted',
+        editShopSettingsTitle: '🎁 Edit Reward Shop',
+        editShopSettingsSub: 'Add or change prices of rewards',
+        editShopBtn: 'Edit Shop',
+        breakTasksSettingsTitle: '🎲 Break Activities',
+        addBreakTaskPlaceholder: 'Add break activity (e.g., 10 jumping jacks)',
+        breakTaskAddedToast: 'Break activity added!',
+        minOneTaskToast: 'At least one activity must remain',
+        resetAllBtn: 'Reset All Data & Coins',
+        resetConfirmTitle: 'Reset all data?',
+        resetConfirmMsg: 'All coins, history, and custom edits will reset to default.',
+        resetDoneToast: 'Data reset successfully',
+        goHomeConfirmTitle: 'Return to Home?',
+        goHomeConfirmMsg: 'Current session will stop (your earned coins are saved).',
+        cancelBtn: 'Cancel',
+        confirmBtn: 'Confirm',
+        secondsUnit: 'seconds',
+        minutesUnit: 'minutes',
+        shareModalTitle: '📲 Install as App & Send to Student',
+        shareModalDesc: 'Send the link to your student on WhatsApp, or add it to the phone Home Screen so it works like an app with an icon:',
+        copyLinkBtn: 'Copy App Link 📋',
+        whatsappShareBtn: 'Send via WhatsApp 💬',
+        downloadHtmlBtn: 'Download App File (HTML) 📥',
+        downloadStartedToast: 'Downloading Focus-Tracker.html! 📥',
+        linkCopiedToast: 'Link copied! Paste and send it to your student ✅',
+        iphoneGuideTitle: '📱 iPhone (Safari):',
+        iphoneGuideSteps: 'Tap the Share icon (square with upward arrow) at the bottom → Select "Add to Home Screen".',
+        androidGuideTitle: '🤖 Android (Chrome):',
+        androidGuideSteps: 'Tap the 3 dots at the top right → Select "Install app" or "Add to Home screen".',
+        closeBtn: 'Close',
+        whatsappInviteText: 'Hey! Here is our Focus Tracker app 🎯🚀 Open the link and add it to your phone Home Screen:'
+      }
+    };
+
+    const DEFAULT_REWARDS_BY_LANG = {
+      he: [
+        { id: 'r1', emoji: '🤗', title: 'חיבוק ענק מאמא/אבא', cost: 0 },
+        { id: 'r2', emoji: '😘', title: 'נשיקה + כיף מיוחד', cost: 50 },
+        { id: 'r3', emoji: '🍦', title: 'לצאת לאכול גלידה ביחד', cost: 100 },
+        { id: 'r4', emoji: '🎨', title: 'זמן יצירה / לצייר ביחד 20 דק׳', cost: 120 },
+        { id: 'r5', emoji: '🚶', title: 'טיול כיפי בחוץ / לגינה ביחד', cost: 150 },
+        { id: 'r6', emoji: '🎲', title: 'משחק קופסה / קלפים לבחירתך', cost: 150 },
+        { id: 'r7', emoji: '🍿', title: 'ערב סרט ביחד עם פופקורן', cost: 200 },
+        { id: 'r8', emoji: '🍕', title: 'לבחור מה אוכלים לארוחת ערב', cost: 250 }
+      ],
+      en: [
+        { id: 'r1', emoji: '🤗', title: 'Giant Hug from Mom / Dad', cost: 0 },
+        { id: 'r2', emoji: '🙌', title: 'Special High-Five & Cheer', cost: 50 },
+        { id: 'r3', emoji: '🍦', title: 'Go Out for Ice Cream Together', cost: 100 },
+        { id: 'r4', emoji: '🎨', title: '20 Mins Art / Drawing Together', cost: 120 },
+        { id: 'r5', emoji: '🚶', title: 'Fun Walk / Park Trip Together', cost: 150 },
+        { id: 'r6', emoji: '🎲', title: 'Board / Card Game of Your Choice', cost: 150 },
+        { id: 'r7', emoji: '🍿', title: 'Movie Night with Popcorn', cost: 200 },
+        { id: 'r8', emoji: '🍕', title: 'Choose Tonight’s Dinner Menu', cost: 250 }
+      ]
+    };
+
+    const DEFAULT_BREAK_TASKS_BY_LANG = {
+      he: [
+        '💧 לשתות כוס מים קרים',
+        '🦘 לעשות 15 קפיצות במקום',
+        '🧘 להימתח חזק עד התקרה למשך 20 שניות',
+        '🎵 לשמוע שיר אחד אהוב ולרקוד',
+        '🚽 ללכת לשירותים ולשטוף פנים במים קרים',
+        '🤗 לחבק כרית חזק או ללטף חיית מחמד',
+        '🪟 להסתכל מהחלון ולמצוא 3 דברים בצבע כחול',
+        '🤸 לעשות 10 סקוואטים מהירים',
+        '🍎 לאכול חטיף קטן או פרי',
+        '🌬️ לקחת 5 נשימות עמוקות (4 שניות פנימה, 4 החוצה)'
+      ],
+      en: [
+        '💧 Drink a glass of cold water',
+        '🦘 Do 15 jumping jacks in place',
+        '🧘 Stretch arms high to the ceiling for 20 seconds',
+        '🎵 Play one favorite song and dance',
+        '💦 Wash your face with cool water',
+        '🤗 Squeeze a pillow tight or pet an animal',
+        '🪟 Look out the window and spot 3 blue things',
+        '🤸 Do 10 quick squats',
+        '🍎 Eat a small healthy snack or fruit',
+        '🌬️ Take 5 deep breaths (4 sec in, 4 sec out)'
+      ]
+    };
+
+    const DEFAULT_TASK_PRESETS_BY_LANG = {
+      he: ['📚 קריאת ספר', '➗ תרגילים בחשבון', '✏️ שיעורי בית', '📝 כתיבה / סיכום', '🗣️ שינון ולמידה'],
+      en: ['📚 Read a book', '➗ Math problems', '✏️ Homework', '📝 Writing / summary', '🗣️ Memorize & study']
+    };
+
+    const DEFAULT_BREAK_PRESETS = [1, 2, 5, 10];
+
+    const CELEBRATION_EMOJIS = ['🔥', '🚀', '⚡', '🏆', '🎯', '🌟', '💥'];
+    const STORAGE_KEY = 'focus_tracker_adhd_v2';
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved) {
+          const lang = saved.lang === 'en' ? 'en' : 'he';
+          return {
+            lang,
+            coins: typeof saved.coins === 'number' ? saved.coins : 0,
+            rewards: Array.isArray(saved.rewards) && saved.rewards.length ? saved.rewards : [...DEFAULT_REWARDS_BY_LANG[lang]],
+            breakTasks: Array.isArray(saved.breakTasks) && saved.breakTasks.length ? saved.breakTasks : [...DEFAULT_BREAK_TASKS_BY_LANG[lang]],
+            breakPresets: Array.isArray(saved.breakPresets) && saved.breakPresets.length ? saved.breakPresets : [...DEFAULT_BREAK_PRESETS],
+            customRewardsEdited: !!saved.customRewardsEdited,
+            customBreakTasksEdited: !!saved.customBreakTasksEdited,
+            soundEnabled: typeof saved.soundEnabled === 'boolean' ? saved.soundEnabled : true,
+            stats: saved.stats || { totalCompleted: 0, greenCount: 0, redCount: 0 }
+          };
+        }
+      } catch (e) {}
+      return {
+        lang: 'he',
+        coins: 0,
+        rewards: [...DEFAULT_REWARDS_BY_LANG.he],
+        breakTasks: [...DEFAULT_BREAK_TASKS_BY_LANG.he],
+        breakPresets: [...DEFAULT_BREAK_PRESETS],
+        customRewardsEdited: false,
+        customBreakTasksEdited: false,
+        soundEnabled: true,
+        stats: { totalCompleted: 0, greenCount: 0, redCount: 0 }
+      };
+    }
+
+    let persisted = loadState();
+
+    // A hug is always free: force the built-in hug reward to 0 coins, also for saved data.
+    (function migrateFreeHug() {
+      let changed = false;
+      (persisted.rewards || []).forEach(r => {
+        if (r.id === 'r1' && r.cost !== 0) { r.cost = 0; changed = true; }
+      });
+      if (changed) saveState();
+    })();
+
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function t(key, ...args) {
+      const dict = I18N[persisted.lang] || I18N.he;
+      const val = dict[key];
+      return typeof val === 'function' ? val(...args) : val;
+    }
+
+    function applyDocumentDirection() {
+      const dir = persisted.lang === 'en' ? 'ltr' : 'rtl';
+      document.documentElement.lang = persisted.lang;
+      document.documentElement.dir = dir;
+    }
+
+    function toggleLanguage() {
+      AudioFX.playTap();
+      const nextLang = persisted.lang === 'he' ? 'en' : 'he';
+      persisted.lang = nextLang;
+
+      // Switch default lists automatically if user hasn't customized them
+      if (!persisted.customRewardsEdited) {
+        persisted.rewards = [...DEFAULT_REWARDS_BY_LANG[nextLang]];
+      }
+      if (!persisted.customBreakTasksEdited) {
+        persisted.breakTasks = [...DEFAULT_BREAK_TASKS_BY_LANG[nextLang]];
+      }
+      saveState();
+      applyDocumentDirection();
+      if (appState.screen === 'break') {
+        pickRandomBreakTask(false);
+      } else {
+        render();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+      } catch (e) {}
+    }
+
+    let appState = {
+      screen: 'home',
+      totalExercises: 3,
+      currentExerciseIndex: 1,
+      selectedMinutes: 5,
+      currentTaskName: '',
+      totalSecondsAllocated: 300,
+      remainingSeconds: 300,
+      timerInterval: null,
+      alertPlayed: false,
+      lastResult: null,
+      sessionResults: [],
+      breakMinutes: 2,
+      breakRemainingSeconds: 0,
+      breakStarted: false,
+      currentBreakTask: '',
+      shopEditMode: false,
+      editingRewardId: null
+    };
+
+    const AudioFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, type, duration, delay = 0, vol = 0.18) {
+        if (!persisted.soundEnabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        } catch (e) {}
+      },
+      playSuccess() {
+        this.playTone(523.25, 'triangle', 0.18, 0, 0.22);
+        this.playTone(659.25, 'triangle', 0.18, 0.1, 0.22);
+        this.playTone(783.99, 'triangle', 0.25, 0.2, 0.25);
+        this.playTone(1046.5, 'sine', 0.4, 0.32, 0.28);
+      },
+      playAlertZero() {
+        this.playTone(440, 'sawtooth', 0.22, 0, 0.2);
+        this.playTone(349.23, 'sawtooth', 0.35, 0.22, 0.22);
+      },
+      playCoin() {
+        this.playTone(987.77, 'sine', 0.12, 0, 0.2);
+        this.playTone(1318.51, 'sine', 0.35, 0.09, 0.24);
+      },
+      playTap() {
+        this.playTone(600, 'sine', 0.06, 0, 0.08);
+      }
+    };
+
+    function clearTimers() {
+      if (appState.timerInterval) {
+        clearInterval(appState.timerInterval);
+        appState.timerInterval = null;
+      }
+    }
+
+    function formatTime(sec) {
+      const isNegative = sec < 0;
+      const absSec = Math.abs(sec);
+      const mins = Math.floor(absSec / 60);
+      const secs = absSec % 60;
+      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      return isNegative ? `-${formatted}` : formatted;
+    }
+
+    function formatShortDuration(sec) {
+      const abs = Math.abs(sec);
+      const m = Math.floor(abs / 60);
+      const s = abs % 60;
+      if (m === 0) return `${s} ${t('secondsUnit')}`;
+      if (s === 0) return `${m} ${t('minutesUnit')}`;
+      return `${m}:${String(s).padStart(2, '0')} ${t('minShort')}`;
+    }
+
+    function triggerConfetti() {
+      const colors = ['#22c55e', '#facc15', '#38bdf8', '#f472b6', '#a855f7'];
+      for (let i = 0; i < 42; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.top = '-12px';
+        el.style.transform = `rotate(${Math.random() * 360}deg)`;
+        document.body.appendChild(el);
+
+        const duration = 1200 + Math.random() * 1200;
+        const xDrift = (Math.random() - 0.5) * 160;
+        el.animate([
+          { transform: `translate(0, 0) rotate(0deg)`, opacity: 1 },
+          { transform: `translate(${xDrift}px, 100vh) rotate(${360 + Math.random() * 360}deg)`, opacity: 0.2 }
+        ], {
+          duration,
+          easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+        }).onfinish = () => el.remove();
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('modal-container');
+      const bg = type === 'error' ? 'bg-red-600' : 'bg-emerald-600';
+      const toast = document.createElement('div');
+      toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 ${bg} text-white font-bold px-6 py-3 rounded-2xl shadow-2xl z-50 animate-pop text-center min-w-[240px] max-w-[90vw]`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const container = document.getElementById('modal-container');
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50';
+      modal.innerHTML = `
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 max-w-sm w-full text-center animate-pop shadow-2xl">
+          <h3 class="text-2xl font-black text-white mb-2">${title}</h3>
+          <p class="text-slate-300 text-base mb-6">${message}</p>
+          <div class="flex gap-3">
+            <button id="modal-cancel" class="flex-1 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-lg">${t('cancelBtn')}</button>
+            <button id="modal-ok" class="flex-1 py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 font-black text-white text-lg">${t('confirmBtn')}</button>
+          </div>
+        </div>
+      `;
+      container.appendChild(modal);
+      modal.querySelector('#modal-cancel').onclick = () => modal.remove();
+      modal.querySelector('#modal-ok').onclick = () => {
+        modal.remove();
+        onConfirm();
+      };
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(t('linkCopiedToast'));
+      } catch (e) {}
+      ta.remove();
+    }
+
+    function downloadAppHtmlFile() {
+      AudioFX.playTap();
+      try {
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Focus-Tracker.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(t('downloadStartedToast'));
+      } catch (e) {}
+    }
+
+    function openShareAndInstallModal() {
+      AudioFX.playTap();
+      const currentUrl = window.location.href;
+      const container = document.getElementById('modal-container');
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto';
+      modal.innerHTML = `
+        <div class="bg-slate-900 border-2 border-emerald-500/50 rounded-3xl p-6 max-w-md w-full animate-pop shadow-2xl my-auto">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-slate-950 border border-emerald-500/40 flex items-center justify-center text-2xl shadow">⚡</div>
+              <h3 class="text-xl font-black text-white leading-tight">${t('shareModalTitle')}</h3>
+            </div>
+            <button id="close-share-top" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-black">✕</button>
+          </div>
+
+          <p class="text-slate-300 text-sm font-medium mb-4 leading-relaxed">
+            ${t('shareModalDesc')}
+          </p>
+
+          <div class="space-y-2.5 mb-5">
+            <button id="download-app-html" class="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+              ${t('downloadHtmlBtn')}
+            </button>
+            <button id="copy-app-link" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+              ${t('copyLinkBtn')}
+            </button>
+            <button id="whatsapp-share-btn" class="w-full py-3.5 px-4 rounded-2xl bg-[#25D366] hover:brightness-105 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+              ${t('whatsappShareBtn')}
+            </button>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3 text-sm">
+            <div>
+              <div class="font-black text-sky-400 mb-0.5">${t('iphoneGuideTitle')}</div>
+              <div class="text-slate-300 text-xs leading-relaxed">${t('iphoneGuideSteps')}</div>
+            </div>
+            <div class="border-t border-slate-800 pt-2.5">
+              <div class="font-black text-emerald-400 mb-0.5">${t('androidGuideTitle')}</div>
+              <div class="text-slate-300 text-xs leading-relaxed">${t('androidGuideSteps')}</div>
+            </div>
+          </div>
+
+          <button id="close-share-bottom" class="w-full mt-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">
+            ${t('closeBtn')}
+          </button>
+        </div>
+      `;
+      container.appendChild(modal);
+
+      modal.querySelector('#close-share-top').onclick = () => modal.remove();
+      modal.querySelector('#close-share-bottom').onclick = () => modal.remove();
+      modal.querySelector('#download-app-html').onclick = () => downloadAppHtmlFile();
+      modal.querySelector('#copy-app-link').onclick = () => {
+        AudioFX.playTap();
+        copyTextFallback(currentUrl);
+      };
+      modal.querySelector('#whatsapp-share-btn').onclick = () => {
+        AudioFX.playTap();
+        const msg = encodeURIComponent(`${t('whatsappInviteText')}\n${currentUrl}`);
+        window.open(`https://wa.me/?text=${msg}`, '_blank');
+      };
+    }
+
+    function navigateTo(screen) {
+      AudioFX.playTap();
+      clearTimers();
+      appState.screen = screen;
+      render();
+    }
+
+    function goHome() {
+      if (appState.screen === 'timer' || appState.screen === 'break') {
+        showConfirmModal(t('goHomeConfirmTitle'), t('goHomeConfirmMsg'), () => {
+          navigateTo('home');
+        });
+      } else {
+        navigateTo('home');
+      }
+    }
+
+    function startNewSession() {
+      AudioFX.playTap();
+      appState.totalExercises = 3;
+      appState.currentExerciseIndex = 1;
+      appState.sessionResults = [];
+      appState.screen = 'setup_count';
+      render();
+    }
+
+    function setExerciseCount(count) {
+      AudioFX.playTap();
+      appState.totalExercises = Math.max(1, Math.min(20, count));
+      render();
+    }
+
+    function confirmExerciseCount() {
+      AudioFX.playTap();
+      appState.currentExerciseIndex = 1;
+      appState.sessionResults = [];
+      appState.selectedMinutes = 5;
+      appState.currentTaskName = '';
+      appState.screen = 'setup_time';
+      render();
+    }
+
+    function setTaskName(val) {
+      appState.currentTaskName = val;
+    }
+
+    function setTaskNameFromPreset(idx) {
+      AudioFX.playTap();
+      const list = DEFAULT_TASK_PRESETS_BY_LANG[persisted.lang] || DEFAULT_TASK_PRESETS_BY_LANG.he;
+      appState.currentTaskName = list[idx] || '';
+      render();
+    }
+
+    function setBreakMinutes(mins) {
+      AudioFX.playTap();
+      appState.breakMinutes = Math.max(1, Math.min(60, mins));
+      render();
+    }
+
+    function setExerciseMinutes(mins) {
+      AudioFX.playTap();
+      appState.selectedMinutes = Math.max(1, Math.min(120, mins));
+      render();
+    }
+
+    function startExerciseTimer() {
+      AudioFX.init();
+      AudioFX.playTap();
+      clearTimers();
+      const secs = appState.selectedMinutes * 60;
+      appState.totalSecondsAllocated = secs;
+      appState.remainingSeconds = secs;
+      appState.alertPlayed = false;
+      appState.screen = 'timer';
+      render();
+
+      appState.timerInterval = setInterval(() => {
+        appState.remainingSeconds -= 1;
+        if (appState.remainingSeconds === 0 && !appState.alertPlayed) {
+          appState.alertPlayed = true;
+          AudioFX.playAlertZero();
+        }
+        updateTimerDOM();
+      }, 1000);
+    }
+
+    function updateTimerDOM() {
+      const clockEl = document.getElementById('timer-clock');
+      const cardEl = document.getElementById('timer-card');
+      const statusBadgeEl = document.getElementById('timer-status-badge');
+      const ringEl = document.getElementById('timer-ring');
+      if (!clockEl || !cardEl) return;
+
+      const rem = appState.remainingSeconds;
+      const total = appState.totalSecondsAllocated;
+      const isNegative = rem <= 0;
+
+      clockEl.textContent = formatTime(rem);
+
+      if (isNegative) {
+        clockEl.className = 'text-7xl sm:text-8xl font-black tracking-tight tabular-nums text-red-500 transition-colors';
+        cardEl.className = 'w-full rounded-3xl border-4 border-red-500 bg-red-950/30 p-6 sm:p-8 flex flex-col items-center justify-center relative urgent-pulse transition-all';
+        if (statusBadgeEl) {
+          statusBadgeEl.className = 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-red-500/20 text-red-400 border border-red-500/40';
+          statusBadgeEl.textContent = t('overtimeWarning');
+        }
+        if (ringEl) {
+          ringEl.setAttribute('stroke', '#ef4444');
+          ringEl.setAttribute('stroke-dashoffset', '0');
+        }
+      } else {
+        const ratio = rem / total;
+        const isLow = ratio <= 0.2;
+        clockEl.className = `text-7xl sm:text-8xl font-black tracking-tight tabular-nums ${isLow ? 'text-amber-400' : 'text-emerald-400'} transition-colors`;
+        if (statusBadgeEl) {
+          statusBadgeEl.className = isLow
+            ? 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            : 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+          statusBadgeEl.textContent = isLow ? t('lastPushWarning') : t('fullFocusStatus');
+        }
+        if (ringEl) {
+          const circumference = 2 * Math.PI * 116;
+          const offset = circumference * (1 - ratio);
+          ringEl.setAttribute('stroke', isLow ? '#fbbf24' : '#22c55e');
+          ringEl.setAttribute('stroke-dashoffset', String(offset));
+        }
+      }
+    }
+
+    function completeExercise() {
+      clearTimers();
+      const rem = appState.remainingSeconds;
+      const total = appState.totalSecondsAllocated;
+      const isSuccess = rem > 0;
+
+      let earnedCoins = 0;
+      if (isSuccess) {
+        earnedCoins = 10 + Math.round((rem / total) * 40);
+        persisted.coins += earnedCoins;
+        persisted.stats.greenCount += 1;
+        AudioFX.playSuccess();
+        triggerConfetti();
+      } else {
+        persisted.stats.redCount += 1;
+        AudioFX.playTap();
+      }
+
+      persisted.stats.totalCompleted += 1;
+      saveState();
+
+      const emoji = isSuccess
+        ? CELEBRATION_EMOJIS[Math.floor(Math.random() * CELEBRATION_EMOJIS.length)]
+        : '💪';
+
+      const resultObj = {
+        index: appState.currentExerciseIndex,
+        taskName: appState.currentTaskName,
+        allocatedSeconds: total,
+        remainingSeconds: rem,
+        actualSeconds: total - rem,
+        status: isSuccess ? 'green' : 'red',
+        coins: earnedCoins,
+        emoji
+      };
+
+      appState.lastResult = resultObj;
+      appState.sessionResults.push(resultObj);
+      appState.screen = 'result';
+      render();
+    }
+
+    function proceedAfterResult() {
+      AudioFX.playTap();
+      if (appState.currentExerciseIndex >= appState.totalExercises) {
+        appState.screen = 'summary';
+        render();
+      } else {
+        appState.breakStarted = false;
+        appState.breakMinutes = 2;
+        pickRandomBreakTask(false);
+        appState.screen = 'break';
+        render();
+      }
+    }
+
+    function pickRandomBreakTask(playSound = true) {
+      if (playSound) AudioFX.playTap();
+      const pool = persisted.breakTasks.length ? persisted.breakTasks : DEFAULT_BREAK_TASKS_BY_LANG[persisted.lang];
+      let nextTask = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && nextTask === appState.currentBreakTask) {
+        const filtered = pool.filter(tItem => tItem !== appState.currentBreakTask);
+        nextTask = filtered[Math.floor(Math.random() * filtered.length)];
+      }
+      appState.currentBreakTask = nextTask;
+      if (appState.screen === 'break') render();
+    }
+
+    function startBreakTimer(mins) {
+      AudioFX.playTap();
+      clearTimers();
+      appState.breakMinutes = mins;
+      appState.breakRemainingSeconds = mins * 60;
+      appState.breakStarted = true;
+      if (!appState.currentBreakTask) pickRandomBreakTask(false);
+      render();
+
+      appState.timerInterval = setInterval(() => {
+        appState.breakRemainingSeconds -= 1;
+        if (appState.breakRemainingSeconds <= 0) {
+          clearTimers();
+          AudioFX.playAlertZero();
+          appState.breakRemainingSeconds = 0;
+        }
+        const el = document.getElementById('break-clock');
+        if (el) {
+          el.textContent = formatTime(appState.breakRemainingSeconds);
+          if (appState.breakRemainingSeconds === 0) {
+            el.classList.add('text-amber-400');
+          }
+        }
+      }, 1000);
+    }
+
+    function nextExerciseFromBreak() {
+      AudioFX.playTap();
+      clearTimers();
+      appState.currentExerciseIndex += 1;
+      appState.selectedMinutes = 5;
+      appState.currentTaskName = '';
+      appState.screen = 'setup_time';
+      render();
+    }
+
+    function redeemReward(rewardId) {
+      const reward = persisted.rewards.find(r => r.id === rewardId);
+      if (!reward) return;
+      // A free reward (0 coins) is always available and never deducts anything.
+      if (reward.cost === 0) {
+        celebrateReward(reward);
+        return;
+      }
+      if (persisted.coins < reward.cost) {
+        showToast(t('notEnoughCoinsToast'), 'error');
+        return;
+      }
+      showConfirmModal(
+        t('redeemConfirmTitle', reward.title),
+        t('redeemConfirmMsg', reward.cost),
+        () => {
+          persisted.coins -= reward.cost;
+          saveState();
+          celebrateReward(reward);
+        }
+      );
+    }
+
+    function celebrateReward(reward) {
+          AudioFX.playCoin();
+          triggerConfetti();
+          render();
+          const container = document.getElementById('modal-container');
+          const celeb = document.createElement('div');
+          celeb.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50';
+          celeb.innerHTML = `
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400 rounded-3xl p-8 max-w-sm w-full text-center animate-pop shadow-2xl">
+              <div class="text-7xl mb-4">${reward.emoji}</div>
+              <h3 class="text-3xl font-black text-amber-400 mb-2">${t('yayRedeemed')}</h3>
+              <p class="text-xl font-bold text-white mb-6">${reward.title}</p>
+              <button id="close-celeb" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xl shadow-lg">${t('soFunBtn')}</button>
+            </div>
+          `;
+          container.appendChild(celeb);
+          celeb.querySelector('#close-celeb').onclick = () => celeb.remove();
+    }
+
+    function toggleShopEditMode() {
+      AudioFX.playTap();
+      appState.shopEditMode = !appState.shopEditMode;
+      appState.editingRewardId = null;
+      render();
+    }
+
+    function addNewReward(e) {
+      e.preventDefault();
+      const emojiInput = document.getElementById('new-reward-emoji');
+      const titleInput = document.getElementById('new-reward-title');
+      const costInput = document.getElementById('new-reward-cost');
+      const title = titleInput.value.trim();
+      const emoji = emojiInput.value.trim() || '🎁';
+      const cost = parseInt(costInput.value, 10);
+      if (!title || isNaN(cost) || cost < 0) {
+        showToast(t('fillValidGiftToast'), 'error');
+        return;
+      }
+      persisted.rewards.push({
+        id: 'r_' + Date.now(),
+        emoji,
+        title,
+        cost
+      });
+      persisted.customRewardsEdited = true;
+      saveState();
+      AudioFX.playSuccess();
+      showToast(t('giftAddedToast'));
+      render();
+    }
+
+    function deleteReward(id) {
+      AudioFX.playTap();
+      persisted.rewards = persisted.rewards.filter(r => r.id !== id);
+      persisted.customRewardsEdited = true;
+      saveState();
+      render();
+    }
+
+    function saveEditedReward(id) {
+      const emoji = document.getElementById(`edit-emoji-${id}`).value.trim() || '🎁';
+      const title = document.getElementById(`edit-title-${id}`).value.trim();
+      const cost = parseInt(document.getElementById(`edit-cost-${id}`).value, 10);
+      if (!title || isNaN(cost) || cost < 0) {
+        showToast(t('fillValidGiftToast'), 'error');
+        return;
+      }
+      const item = persisted.rewards.find(r => r.id === id);
+      if (item) {
+        item.emoji = emoji;
+        item.title = title;
+        item.cost = cost;
+        persisted.customRewardsEdited = true;
+        saveState();
+      }
+      appState.editingRewardId = null;
+      AudioFX.playTap();
+      render();
+    }
+
+    function addBreakTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-break-task');
+      const val = input.value.trim();
+      if (!val) return;
+      persisted.breakTasks.unshift(val);
+      persisted.customBreakTasksEdited = true;
+      saveState();
+      AudioFX.playTap();
+      showToast(t('breakTaskAddedToast'));
+      render();
+    }
+
+    function deleteBreakTask(idx) {
+      AudioFX.playTap();
+      if (persisted.breakTasks.length <= 1) {
+        showToast(t('minOneTaskToast'), 'error');
+        return;
+      }
+      persisted.breakTasks.splice(idx, 1);
+      persisted.customBreakTasksEdited = true;
+      saveState();
+      render();
+    }
+
+    function addBreakPreset(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-break-minutes');
+      const val = parseInt(input.value, 10);
+      if (isNaN(val) || val < 1 || val > 60) return;
+      if (!persisted.breakPresets.includes(val)) {
+        persisted.breakPresets.push(val);
+        persisted.breakPresets.sort((a, b) => a - b);
+        saveState();
+        showToast(t('breakMinutesAddedToast'));
+      }
+      AudioFX.playTap();
+      render();
+    }
+
+    function deleteBreakPreset(idx) {
+      AudioFX.playTap();
+      if (persisted.breakPresets.length <= 1) {
+        showToast(t('minOneBreakTimeToast'), 'error');
+        return;
+      }
+      persisted.breakPresets.splice(idx, 1);
+      saveState();
+      render();
+    }
+
+    function toggleSound() {
+      persisted.soundEnabled = !persisted.soundEnabled;
+      saveState();
+      if (persisted.soundEnabled) AudioFX.playSuccess();
+      render();
+    }
+
+    function resetAllData() {
+      showConfirmModal(t('resetConfirmTitle'), t('resetConfirmMsg'), () => {
+        const currentLang = persisted.lang;
+        localStorage.removeItem(STORAGE_KEY);
+        persisted = loadState();
+        persisted.lang = currentLang;
+        persisted.rewards = [...DEFAULT_REWARDS_BY_LANG[currentLang]];
+        persisted.breakTasks = [...DEFAULT_BREAK_TASKS_BY_LANG[currentLang]];
+        persisted.breakPresets = [...DEFAULT_BREAK_PRESETS];
+        saveState();
+        AudioFX.playTap();
+        showToast(t('resetDoneToast'));
+        render();
+      });
+    }
+
+    function renderAppBadgeIcon() {
+      return `
+        <svg class="w-12 h-12 shrink-0 drop-shadow-[0_0_12px_rgba(34,197,94,0.45)]" viewBox="0 0 120 120" fill="none">
+          <rect width="120" height="120" rx="28" fill="#0f172a" stroke="#22c55e" stroke-width="4"/>
+          <circle cx="60" cy="60" r="38" stroke="#22c55e" stroke-width="7"/>
+          <circle cx="60" cy="60" r="23" stroke="#facc15" stroke-width="4" stroke-dasharray="10 6"/>
+          <path d="M65 34L47 63H61L55 87L75 57H60L65 34Z" fill="#22c55e"/>
+        </svg>
+      `;
+    }
+
+    function renderTopBar({ showHome = true, showCoins = true, showSettings = false, showLangToggle = true, centerText = '' } = {}) {
+      return `
+        <header class="w-full flex items-center justify-between gap-2 mb-6">
+          <div class="flex items-center gap-2">
+            ${showHome ? `
+              <button onclick="goHome()" aria-label="Home" class="w-11 h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center text-xl active:scale-95 transition">
+                🏠
+              </button>
+            ` : ''}
+            ${showSettings ? `
+              <button onclick="navigateTo('settings')" aria-label="Settings" class="w-11 h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center text-xl active:scale-95 transition">
+                ⚙️
+              </button>
+            ` : ''}
+            ${showLangToggle ? `
+              <button onclick="toggleLanguage()" aria-label="Switch Language" class="h-11 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center justify-center font-black text-xs text-slate-200 active:scale-95 transition">
+                ${persisted.lang === 'he' ? 'EN 🌐' : 'עב 🌐'}
+              </button>
+            ` : ''}
+          </div>
+
+          ${centerText ? `
+            <div class="px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 font-extrabold text-xs sm:text-sm text-slate-200 truncate">
+              ${centerText}
+            </div>
+          ` : ''}
+
+          ${showCoins ? `
+            <button onclick="navigateTo('shop')" class="flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 px-3.5 py-2 rounded-2xl active:scale-95 transition shrink-0">
+              <span class="text-lg">🪙</span>
+              <span class="font-black text-base sm:text-lg text-amber-400 tabular-nums">${persisted.coins}</span>
+            </button>
+          ` : '<div class="w-11"></div>'}
+        </header>
+      `;
+    }
+
+    function renderHome() {
+      const arrowIcon = persisted.lang === 'he' ? '⬅️' : '➡️';
+      const alignClass = persisted.lang === 'he' ? 'text-right' : 'text-left';
+
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({ showHome: false, showCoins: true, showSettings: true, showLangToggle: true })}
+
+          <main class="flex-1 flex flex-col items-center justify-center text-center my-2">
+            <div class="mb-3 flex items-center justify-center gap-3">
+              ${renderAppBadgeIcon()}
+              <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-xs sm:text-sm">
+                <span>⚡</span>
+                <span>${t('sharpFocus')}</span>
+              </div>
+            </div>
+
+            <h1 class="text-5xl sm:text-6xl font-black tracking-tight text-white mb-2">
+              Focus <span class="text-emerald-400">Tracker</span>
+            </h1>
+
+            <p class="text-slate-400 text-base sm:text-lg font-medium mb-8">
+              ${t('subtitle')}
+            </p>
+
+            <button onclick="startNewSession()" class="w-full max-w-xs aspect-[2.15/1] rounded-3xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-4xl tracking-wide shadow-[0_0_40px_rgba(34,197,94,0.45)] transition flex items-center justify-center gap-3">
+              <span>START</span>
+              <span>🚀</span>
+            </button>
+
+            ${persisted.stats.totalCompleted > 0 ? `
+              <div class="mt-6 flex items-center gap-4 text-sm font-bold text-slate-400 bg-slate-900/80 border border-slate-800 px-5 py-2 rounded-2xl">
+                <span class="text-emerald-400">✅ ${persisted.stats.greenCount} ${t('onTimeStat')}</span>
+                <span class="text-slate-700">|</span>
+                <span class="text-red-400">⏰ ${persisted.stats.redCount} ${t('overtimeStat')}</span>
+              </div>
+            ` : ''}
+          </main>
+
+          <footer class="pt-3 space-y-2.5">
+            <button onclick="navigateTo('shop')" class="w-full py-3.5 px-5 rounded-3xl bg-slate-900 hover:bg-slate-800 border-2 border-amber-500/40 flex items-center justify-between active:scale-98 transition shadow-lg">
+              <div class="flex items-center gap-3">
+                <span class="text-3xl">🎁</span>
+                <div class="${alignClass}">
+                  <div class="font-black text-lg sm:text-xl text-white">${t('giftShop')}</div>
+                  <div class="text-xs font-bold text-amber-400">${t('giftShopSub')}</div>
+                </div>
+              </div>
+              <span class="text-xl text-slate-400">${arrowIcon}</span>
+            </button>
+
+            <button onclick="openShareAndInstallModal()" class="w-full py-3 px-4 rounded-2xl bg-slate-900/70 hover:bg-slate-800 border border-slate-800 text-slate-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-98 transition">
+              <span>${t('shareBtn')}</span>
+            </button>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderSetupCount() {
+      const quickNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      const nextArrow = persisted.lang === 'he' ? '➡️' : '➡️';
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({ showHome: true, showCoins: true })}
+
+          <main class="flex-1 flex flex-col items-center justify-center text-center">
+            <h2 class="text-3xl sm:text-4xl font-black text-white mb-8 leading-tight">
+              ${t('howManyExercises')}
+            </h2>
+
+            <div class="flex items-center justify-center gap-5 mb-8">
+              <button onclick="setExerciseCount(${appState.totalExercises - 1})" class="w-16 h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-3xl font-black text-white active:scale-90 transition">-</button>
+              <div class="w-28 h-24 rounded-3xl bg-slate-900 border-2 border-emerald-500 flex items-center justify-center text-5xl font-black text-emerald-400 tabular-nums shadow-lg">
+                ${appState.totalExercises}
+              </div>
+              <button onclick="setExerciseCount(${appState.totalExercises + 1})" class="w-16 h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-3xl font-black text-white active:scale-90 transition">+</button>
+            </div>
+
+            <div class="grid grid-cols-5 gap-2.5 w-full mb-8">
+              ${quickNumbers.map(n => `
+                <button onclick="setExerciseCount(${n})" class="py-3.5 rounded-2xl font-black text-xl tabular-nums transition active:scale-90 ${appState.totalExercises === n ? 'bg-emerald-500 text-slate-950 shadow-lg' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">
+                  ${n}
+                </button>
+              `).join('')}
+            </div>
+          </main>
+
+          <footer>
+            <button onclick="confirmExerciseCount()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-2xl shadow-xl active:scale-95 transition">
+              ${t('continueBtn')} ${nextArrow}
+            </button>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderSetupTime() {
+      const presets = [2, 5, 10, 15, 20, 30, 45, 60];
+      const taskPresets = DEFAULT_TASK_PRESETS_BY_LANG[persisted.lang] || DEFAULT_TASK_PRESETS_BY_LANG.he;
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({
+            showHome: true,
+            showCoins: true,
+            centerText: t('exerciseXofY', appState.currentExerciseIndex, appState.totalExercises)
+          })}
+
+          <main class="flex-1 flex flex-col items-center justify-center text-center overflow-y-auto">
+            <div class="w-full mb-6">
+              <h2 class="text-2xl sm:text-3xl font-black text-white mb-3">
+                ${t('taskNameQuestion')}
+              </h2>
+              <input type="text" value="${esc(appState.currentTaskName)}" oninput="setTaskName(this.value)" placeholder="${t('taskNamePlaceholder')}" class="w-full bg-slate-950 border-2 border-slate-700 focus:border-emerald-500 outline-none rounded-2xl px-4 py-3.5 text-white font-bold text-base text-center" />
+              <div class="flex flex-wrap justify-center gap-2 mt-3">
+                ${taskPresets.map((name, i) => `
+                  <button onclick="setTaskNameFromPreset(${i})" class="px-3 py-2 rounded-2xl text-xs font-bold active:scale-95 transition ${appState.currentTaskName === name ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">
+                    ${name}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <h2 class="text-3xl sm:text-4xl font-black text-white mb-2">
+              ${t('howLongExercise')}
+            </h2>
+            <p class="text-slate-400 font-bold text-sm mb-8">${t('max30Mins')}</p>
+
+            <div class="flex items-center justify-center gap-4 mb-6">
+              <button onclick="setExerciseMinutes(${appState.selectedMinutes - 1})" class="w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-2xl font-black active:scale-90 transition">-1</button>
+              <div class="px-8 py-5 rounded-3xl bg-slate-900 border-2 border-emerald-500 flex flex-col items-center justify-center min-w-[160px] shadow-lg">
+                <span class="text-5xl font-black text-emerald-400 tabular-nums">${appState.selectedMinutes}</span>
+                <span class="text-sm font-bold text-slate-400 mt-1">${t('minutesLabel')}</span>
+              </div>
+              <button onclick="setExerciseMinutes(${appState.selectedMinutes + 1})" class="w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-2xl font-black active:scale-90 transition">+1</button>
+            </div>
+
+            <div class="w-full px-2 mb-6">
+              <input type="range" min="1" max="120" value="${appState.selectedMinutes}" oninput="setExerciseMinutes(parseInt(this.value, 10))" class="w-full accent-emerald-500 h-3 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div class="grid grid-cols-4 gap-2.5 w-full mb-6">
+              ${presets.map(m => `
+                <button onclick="setExerciseMinutes(${m})" class="py-3 rounded-2xl font-black text-lg tabular-nums transition active:scale-90 ${appState.selectedMinutes === m ? 'bg-emerald-500 text-slate-950 shadow-md' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">
+                  ${m} ${t('minShort')}
+                </button>
+              `).join('')}
+            </div>
+          </main>
+
+          <footer>
+            <button onclick="startExerciseTimer()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-2xl shadow-[0_0_30px_rgba(34,197,94,0.4)] active:scale-95 transition">
+              ${t('letsStart')}
+            </button>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderTimer() {
+      const rem = appState.remainingSeconds;
+      const total = appState.totalSecondsAllocated;
+      const isNegative = rem <= 0;
+      const ratio = isNegative ? 1 : rem / total;
+      const circumference = 2 * Math.PI * 116;
+      const dashOffset = isNegative ? 0 : circumference * (1 - ratio);
+
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({
+            showHome: true,
+            showCoins: true,
+            centerText: (appState.currentTaskName ? esc(appState.currentTaskName) + ' · ' : '') + t('exerciseXslashY', appState.currentExerciseIndex, appState.totalExercises)
+          })}
+
+          <main class="flex-1 flex flex-col items-center justify-center my-2">
+            <div id="timer-card" class="w-full rounded-3xl border-4 ${isNegative ? 'border-red-500 bg-red-950/30 urgent-pulse' : 'border-emerald-500/60 bg-slate-900/90 green-glow'} p-6 sm:p-8 flex flex-col items-center justify-center relative transition-all">
+              
+              <div id="timer-status-badge" class="px-4 py-1.5 rounded-full text-sm font-black mb-6 ${isNegative ? 'bg-red-500/20 text-red-400 border border-red-500/40' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'}">
+                ${isNegative ? t('overtimeWarning') : t('fullFocusStatus')}
+              </div>
+
+              <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 260 260">
+                  <circle cx="130" cy="130" r="116" stroke="#1e293b" stroke-width="12" fill="none" />
+                  <circle id="timer-ring" cx="130" cy="130" r="116" stroke="${isNegative ? '#ef4444' : '#22c55e'}" stroke-width="12" stroke-linecap="round" fill="none" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}" style="transition: stroke-dashoffset 0.4s linear, stroke 0.3s;" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <div id="timer-clock" dir="ltr" class="text-7xl sm:text-8xl font-black tracking-tight tabular-nums ${isNegative ? 'text-red-500' : 'text-emerald-400'}">
+                    ${formatTime(rem)}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </main>
+
+          <footer class="pt-4">
+            <button onclick="completeExercise()" class="w-full py-6 rounded-3xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-3xl shadow-[0_0_35px_rgba(34,197,94,0.45)] transition flex items-center justify-center gap-3">
+              <span>${t('doneBtn')}</span>
+              <span>✓</span>
+            </button>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderResult() {
+      const res = appState.lastResult;
+      const isGreen = res.status === 'green';
+      const isLast = appState.currentExerciseIndex >= appState.totalExercises;
+
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({ showHome: true, showCoins: true })}
+
+          <main class="flex-1 flex flex-col items-center justify-center text-center animate-pop">
+            <div class="text-8xl mb-4">${res.emoji}</div>
+
+            <h2 class="text-3xl sm:text-4xl font-black mb-2 ${isGreen ? 'text-emerald-400' : 'text-slate-100'}">
+              ${isGreen ? t('champTitle') : t('overtimeTitle')}
+            </h2>
+
+            ${res.taskName ? `
+              <div class="px-4 py-1.5 rounded-full bg-slate-900 border border-slate-700 font-bold text-sm text-slate-200 mb-3 max-w-full truncate">
+                ${esc(res.taskName)}
+              </div>
+            ` : ''}
+
+            <p class="text-slate-400 font-bold text-base mb-8">
+              ${isGreen
+                ? t('savedTimeMsg', formatShortDuration(res.remainingSeconds))
+                : t('overtimeMsg', formatShortDuration(Math.abs(res.remainingSeconds)))
+              }
+            </p>
+
+            <div class="w-full max-w-xs rounded-3xl p-6 border-2 ${isGreen ? 'bg-amber-500/15 border-amber-400' : 'bg-slate-900 border-slate-700'} mb-6">
+              <div class="text-sm font-bold text-slate-400 mb-1">${t('earnedThisExercise')}</div>
+              <div class="flex items-center justify-center gap-2 text-5xl font-black ${isGreen ? 'text-amber-400' : 'text-slate-400'} tabular-nums">
+                <span>+${res.coins}</span>
+                <span class="text-4xl">🪙</span>
+              </div>
+            </div>
+          </main>
+
+          <footer>
+            <button onclick="proceedAfterResult()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-2xl shadow-xl active:scale-95 transition">
+              ${isLast ? t('toSessionSummary') : t('toShortBreak')}
+            </button>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderBreak() {
+      const quickBreaks = persisted.breakPresets && persisted.breakPresets.length ? persisted.breakPresets : DEFAULT_BREAK_PRESETS;
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({
+            showHome: true,
+            showCoins: true,
+            centerText: t('breakBeforeExercise', appState.currentExerciseIndex + 1)
+          })}
+
+          <main class="flex-1 flex flex-col items-center justify-center text-center my-2">
+            <h2 class="text-3xl font-black text-sky-400 mb-4">${t('breakTimeTitle')}</h2>
+
+            ${!appState.breakStarted ? `
+              <p class="text-slate-300 font-bold mb-4">${t('breakMinutesLabel')}</p>
+
+              <div class="flex items-center justify-center gap-4 mb-4">
+                <button onclick="setBreakMinutes(${appState.breakMinutes - 1})" class="w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-2xl font-black text-white active:scale-90 transition">-1</button>
+                <div class="px-7 py-4 rounded-3xl bg-slate-900 border-2 border-sky-500 flex flex-col items-center justify-center min-w-[140px] shadow-lg">
+                  <span class="text-4xl font-black text-sky-400 tabular-nums">${appState.breakMinutes}</span>
+                  <span class="text-xs font-bold text-slate-400 mt-1">${t('minutesLabel')}</span>
+                </div>
+                <button onclick="setBreakMinutes(${appState.breakMinutes + 1})" class="w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-2xl font-black text-white active:scale-90 transition">+1</button>
+              </div>
+
+              <div class="w-full px-2 mb-4">
+                <input type="range" min="1" max="60" value="${appState.breakMinutes}" oninput="setBreakMinutes(parseInt(this.value, 10))" class="w-full accent-sky-500 h-3 bg-slate-800 rounded-lg cursor-pointer" />
+              </div>
+
+              <div class="grid grid-cols-4 gap-2 w-full mb-5">
+                ${quickBreaks.map(m => `
+                  <button onclick="setBreakMinutes(${m})" class="py-3 rounded-2xl font-black text-base tabular-nums active:scale-90 transition ${appState.breakMinutes === m ? 'bg-sky-500 text-slate-950 shadow-md' : 'bg-sky-500/10 text-sky-300 border border-sky-500/40 hover:bg-sky-500/20'}">
+                    ${m} ${t('minShort')}
+                  </button>
+                `).join('')}
+              </div>
+
+              <button onclick="startBreakTimer(${appState.breakMinutes})" class="w-full py-4 rounded-3xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xl shadow-lg active:scale-95 transition mb-6">
+                ${t('startBreakBtn', appState.breakMinutes)}
+              </button>
+            ` : `
+              <div class="w-full rounded-3xl bg-sky-950/40 border-2 border-sky-500/50 p-5 mb-5">
+                <div class="text-xs font-bold text-sky-300 mb-1">${t('breakRemaining')}</div>
+                <div id="break-clock" dir="ltr" class="text-6xl font-black text-sky-400 tabular-nums">
+                  ${formatTime(appState.breakRemainingSeconds)}
+                </div>
+              </div>
+            `}
+
+            <div class="w-full rounded-3xl bg-slate-900 border-2 border-purple-500/40 p-5 text-center shadow-lg">
+              <div class="inline-block px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-xs font-black mb-3">
+                ${t('randomBreakTaskBadge')}
+              </div>
+              <div class="text-2xl font-black text-white mb-4 leading-snug min-h-[64px] flex items-center justify-center">
+                ${appState.currentBreakTask}
+              </div>
+              <button onclick="pickRandomBreakTask(true)" class="px-5 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm active:scale-95 transition">
+                ${t('rollAnotherTask')}
+              </button>
+            </div>
+          </main>
+
+          <footer class="pt-4">
+            <button onclick="nextExerciseFromBreak()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xl sm:text-2xl shadow-xl active:scale-95 transition">
+              ${t('skipBreakNext')} ➡️
+            </button>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderSummary() {
+      const sessionCoins = appState.sessionResults.reduce((sum, r) => sum + r.coins, 0);
+      const greenTotal = appState.sessionResults.filter(r => r.status === 'green').length;
+
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({ showHome: true, showCoins: true })}
+
+          <main class="flex-1 flex flex-col my-2 overflow-y-auto">
+            <div class="text-center mb-6">
+              <h2 class="text-4xl font-black text-white mb-2">${t('sessionSummaryTitle')}</h2>
+              <div class="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/50 px-5 py-2 rounded-2xl">
+                <span class="text-slate-200 font-bold">${t('earnedInSession')}</span>
+                <span class="text-2xl font-black text-amber-400 tabular-nums">+${sessionCoins} 🪙</span>
+              </div>
+              <div class="text-sm font-bold text-slate-400 mt-2">
+                ${t('finishedOnTimeCount', greenTotal, appState.sessionResults.length)}
+              </div>
+            </div>
+
+            <div class="space-y-3 mb-6">
+              ${appState.sessionResults.map(r => {
+                const isGreen = r.status === 'green';
+                return `
+                  <div class="rounded-2xl p-4 border-2 flex items-center justify-between ${isGreen ? 'bg-emerald-950/30 border-emerald-500/60' : 'bg-red-950/30 border-red-500/60'}">
+                    <div class="flex items-center gap-3">
+                      <span class="text-2xl">${isGreen ? '✅' : '⏰'}</span>
+                      <div>
+                        <div class="font-black text-lg ${isGreen ? 'text-emerald-400' : 'text-red-400'}">
+                          ${r.taskName ? esc(r.taskName) : t('exerciseNum', r.index)}
+                        </div>
+                        <div class="text-xs font-bold text-slate-300">
+                          ${isGreen
+                            ? t('finishedOnTimeDetail', formatShortDuration(r.remainingSeconds))
+                            : t('overtimeDetail', formatShortDuration(Math.abs(r.remainingSeconds)))
+                          }
+                        </div>
+                      </div>
+                    </div>
+                    <div class="font-black text-lg tabular-nums ${isGreen ? 'text-amber-400' : 'text-slate-500'}">
+                      +${r.coins} 🪙
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </main>
+
+          <footer class="grid grid-cols-2 gap-3 pt-2">
+            <button onclick="navigateTo('home')" class="py-4 rounded-3xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg active:scale-95 transition">
+              ${t('homeBtn')}
+            </button>
+            <button onclick="navigateTo('shop')" class="py-4 rounded-3xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-lg shadow-lg active:scale-95 transition">
+              ${t('giftShop')} 🎁
+            </button>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderShop() {
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({ showHome: true, showCoins: true, centerText: `${t('giftShop')} 🎁` })}
+
+          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-2.5 mb-3 text-xs sm:text-sm font-bold text-emerald-300 text-center">
+            ${t('freeHugNote')}
+          </div>
+
+          <div class="flex items-center justify-between mb-4">
+            <p class="text-sm font-bold text-slate-400">${t('chooseGift')}</p>
+            <button onclick="toggleShopEditMode()" class="px-4 py-2 rounded-2xl text-sm font-black transition ${appState.shopEditMode ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-200 border border-slate-700'}">
+              ${appState.shopEditMode ? t('doneEditing') : t('editShop')}
+            </button>
+          </div>
+
+          ${appState.shopEditMode ? `
+            <form onsubmit="addNewReward(event)" class="bg-slate-900 border-2 border-dashed border-amber-500/50 rounded-3xl p-4 mb-5 space-y-3">
+              <div class="text-sm font-black text-amber-400">${t('addNewGiftHeader')}</div>
+              <div class="flex gap-2">
+                <input id="new-reward-emoji" type="text" maxlength="4" placeholder="🎁" value="🎁" class="w-14 text-center text-2xl bg-slate-950 border border-slate-700 rounded-2xl py-2.5 text-white" />
+                <input id="new-reward-title" type="text" placeholder="${t('giftNamePlaceholder')}" required class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-white font-bold text-sm" />
+              </div>
+              <div class="flex gap-2">
+                <input id="new-reward-cost" type="number" min="0" max="9999" placeholder="${t('giftCostPlaceholder')}" required class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-white font-bold text-sm" />
+                <button type="submit" class="px-6 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm">${t('addBtn')}</button>
+              </div>
+            </form>
+          ` : ''}
+
+          <main class="flex-1 space-y-3 overflow-y-auto pb-6">
+            ${persisted.rewards.map(r => {
+              const isFree = r.cost === 0;
+              const canAfford = isFree || persisted.coins >= r.cost;
+              const isEditingThis = appState.shopEditMode && appState.editingRewardId === r.id;
+
+              if (isEditingThis) {
+                return `
+                  <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl p-4 space-y-3">
+                    <div class="flex gap-2">
+                      <input id="edit-emoji-${r.id}" type="text" value="${r.emoji}" class="w-14 text-center text-2xl bg-slate-950 border border-slate-700 rounded-2xl py-2" />
+                      <input id="edit-title-${r.id}" type="text" value="${r.title}" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2 font-bold text-sm" />
+                    </div>
+                    <div class="flex gap-2">
+                      <input id="edit-cost-${r.id}" type="number" min="0" value="${r.cost}" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2 font-bold text-sm" />
+                      <button onclick="saveEditedReward('${r.id}')" class="px-5 py-2 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm">${t('saveBtn')}</button>
+                    </div>
+                  </div>
+                `;
+              }
+
+              return `
+                <div class="rounded-3xl p-4 bg-slate-900 border ${canAfford && !appState.shopEditMode ? 'border-amber-500/40' : 'border-slate-800'} flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3.5">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-950 flex items-center justify-center text-3xl shrink-0">
+                      ${r.emoji}
+                    </div>
+                    <div>
+                      <div class="font-black text-base sm:text-lg text-white leading-snug">${r.title}</div>
+                      ${isFree ? `
+                        <div class="text-emerald-400 font-black text-sm mt-0.5">${t('freeLabel')} 🤗</div>
+                      ` : `
+                        <div class="text-amber-400 font-black text-sm mt-0.5 tabular-nums">${r.cost} 🪙</div>
+                      `}
+                    </div>
+                  </div>
+
+                  ${appState.shopEditMode ? `
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button onclick="appState.editingRewardId='${r.id}'; render();" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-base">✏️</button>
+                      <button onclick="deleteReward('${r.id}')" class="w-10 h-10 rounded-xl bg-red-950 hover:bg-red-900 text-red-400 flex items-center justify-center text-base">🗑️</button>
+                    </div>
+                  ` : `
+                    <button onclick="redeemReward('${r.id}')" class="px-4 py-3 rounded-2xl font-black text-sm shrink-0 transition active:scale-95 ${isFree ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md' : canAfford ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                      ${isFree ? t('freeRedeemBtn') : canAfford ? t('redeemBtn') : t('notEnoughCoinsBtn')}
+                    </button>
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </main>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      const total = persisted.stats.totalCompleted;
+      const greenPct = total > 0 ? Math.round((persisted.stats.greenCount / total) * 100) : 0;
+
+      return `
+        <div class="flex-1 flex flex-col justify-between">
+          ${renderTopBar({ showHome: true, showCoins: true, centerText: t('settingsTitle') })}
+
+          <main class="flex-1 space-y-5 overflow-y-auto pb-8">
+            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+              <h3 class="font-black text-lg text-white mb-3">${t('progressTracker')}</h3>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-950 rounded-2xl p-3">
+                  <div class="text-2xl font-black text-white tabular-nums">${total}</div>
+                  <div class="text-xs font-bold text-slate-400">${t('totalExercises')}</div>
+                </div>
+                <div class="bg-slate-950 rounded-2xl p-3">
+                  <div class="text-2xl font-black text-emerald-400 tabular-nums">${persisted.stats.greenCount}</div>
+                  <div class="text-xs font-bold text-slate-400">${t('onTimeGreen')}</div>
+                </div>
+                <div class="bg-slate-950 rounded-2xl p-3">
+                  <div class="text-2xl font-black text-amber-400 tabular-nums">${greenPct}%</div>
+                  <div class="text-xs font-bold text-slate-400">${t('successRate')}</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="bg-slate-900 border border-emerald-500/30 rounded-3xl p-5 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-black text-base sm:text-lg text-white">📲 ${persisted.lang === 'he' ? 'התקנה ושיתוף לתלמיד' : 'Install & Share App'}</div>
+                <div class="text-xs font-bold text-slate-400">${persisted.lang === 'he' ? 'קיצור דרך למסך הבית + שליחה בוואטסאפ' : 'Add to Home Screen + WhatsApp link'}</div>
+              </div>
+              <button onclick="openShareAndInstallModal()" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm shrink-0">
+                ${persisted.lang === 'he' ? 'פתח' : 'Open'}
+              </button>
+            </section>
+
+            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex items-center justify-between">
+              <div>
+                <div class="font-black text-lg text-white">${t('soundsTitle')}</div>
+                <div class="text-xs font-bold text-slate-400">${t('soundsSub')}</div>
+              </div>
+              <button onclick="toggleSound()" class="px-5 py-2.5 rounded-2xl font-black text-sm transition ${persisted.soundEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+                ${persisted.soundEnabled ? t('activeLabel') : t('mutedLabel')}
+              </button>
+            </section>
+
+            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex items-center justify-between">
+              <div>
+                <div class="font-black text-lg text-white">${t('editShopSettingsTitle')}</div>
+                <div class="text-xs font-bold text-slate-400">${t('editShopSettingsSub')}</div>
+              </div>
+              <button onclick="appState.shopEditMode=true; navigateTo('shop');" class="px-4 py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-black text-sm shrink-0">
+                ${t('editShopBtn')}
+              </button>
+            </section>
+
+            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+              <h3 class="font-black text-lg text-white mb-3">${t('breakTimesSettingsTitle')}</h3>
+              <form onsubmit="addBreakPreset(event)" class="flex gap-2 mb-4">
+                <input id="new-break-minutes" type="number" min="1" max="60" placeholder="${t('addBreakMinutesPlaceholder')}" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white" />
+                <button type="submit" class="px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-sm">${t('addBtn')}</button>
+              </form>
+              <div class="flex flex-wrap gap-2">
+                ${(persisted.breakPresets || []).map((m, i) => `
+                  <div class="flex items-center gap-2 bg-slate-950 px-3 py-2 rounded-2xl text-sm font-bold">
+                    <span class="tabular-nums">${m} ${t('minShort')}</span>
+                    <button onclick="deleteBreakPreset(${i})" class="text-red-400 hover:text-red-300">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+
+            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+              <h3 class="font-black text-lg text-white mb-3">${t('breakTasksSettingsTitle')}</h3>
+              <form onsubmit="addBreakTask(event)" class="flex gap-2 mb-4">
+                <input id="new-break-task" type="text" placeholder="${t('addBreakTaskPlaceholder')}" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white" />
+                <button type="submit" class="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-black text-sm">${t('addBtn')}</button>
+              </form>
+              <div class="space-y-2 max-h-56 overflow-y-auto">
+                ${persisted.breakTasks.map((tItem, i) => `
+                  <div class="flex items-center justify-between bg-slate-950 px-3.5 py-2.5 rounded-2xl text-sm font-bold">
+                    <span>${tItem}</span>
+                    <button onclick="deleteBreakTask(${i})" class="text-red-400 hover:text-red-300 px-2">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+
+            <button onclick="resetAllData()" class="w-full py-3.5 rounded-2xl bg-red-950/60 hover:bg-red-900/60 border border-red-800/60 text-red-400 font-bold text-sm">
+              ${t('resetAllBtn')}
+            </button>
+          </main>
+        </div>
+      `;
+    }
+
+    function render() {
+      applyDocumentDirection();
+      const root = document.getElementById('app');
+      switch (appState.screen) {
+        case 'home':
+          root.innerHTML = renderHome();
+          break;
+        case 'setup_count':
+          root.innerHTML = renderSetupCount();
+          break;
+        case 'setup_time':
+          root.innerHTML = renderSetupTime();
+          break;
+        case 'timer':
+          root.innerHTML = renderTimer();
+          break;
+        case 'result':
+          root.innerHTML = renderResult();
+          break;
+        case 'break':
+          root.innerHTML = renderBreak();
+          break;
+        case 'summary':
+          root.innerHTML = renderSummary();
+          break;
+        case 'shop':
+          root.innerHTML = renderShop();
+          break;
+        case 'settings':
+          root.innerHTML = renderSettings();
+          break;
+        default:
+          root.innerHTML = renderHome();
+      }
+    }
+
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+</html>
