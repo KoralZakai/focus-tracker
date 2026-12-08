@@ -186,6 +186,8 @@
         toShortBreak: 'להפסקה קצרה ☕',
         breakBeforeExercise: (n) => `הפסקה לפני משימה ${n}`,
         breakTimeTitle: 'זמן הפסקה! 🔋',
+        breakOverBadge: '⏰ ההפסקה נגמרה — חוזרים למשימה!',
+        backToTaskBtn: 'חוזרים למשימה! 💪',
         howManyBreakMins: 'כמה דקות הפסקה בא לך?',
         taskNameQuestion: 'מה המשימה?',
         taskNamePlaceholder: 'למשל: קריאת ספר, 5 תרגילים בחשבון',
@@ -234,7 +236,7 @@
         onTimeGreen: 'בזמן (ירוק)',
         successRate: 'אחוז הצלחה',
         soundsTitle: '🔊 צלילים והתראות',
-        soundsSub: 'צליל ניצחון והתראה כשהזמן נגמר',
+        soundsSub: 'צליל, רטט והתראה כשהזמן נגמר',
         activeLabel: 'פעיל',
         mutedLabel: 'מושתק',
         editShopSettingsTitle: '🎁 עריכת חנות המתנות',
@@ -299,6 +301,8 @@
         toShortBreak: 'Short Break ☕',
         breakBeforeExercise: (n) => `Break before Task ${n}`,
         breakTimeTitle: 'Break Time! 🔋',
+        breakOverBadge: '⏰ Break is over — back to the task!',
+        backToTaskBtn: 'Back to the task! 💪',
         howManyBreakMins: 'How many minutes of break?',
         taskNameQuestion: 'What is the task?',
         taskNamePlaceholder: 'e.g. Read a book, 5 math problems',
@@ -347,7 +351,7 @@
         onTimeGreen: 'On Time (Green)',
         successRate: 'Success Rate',
         soundsTitle: '🔊 Sounds & Alerts',
-        soundsSub: 'Victory chime & time-up alert',
+        soundsSub: 'Chime, vibration & time-up alert',
         activeLabel: 'On',
         mutedLabel: 'Muted',
         editShopSettingsTitle: '🎁 Edit Reward Shop',
@@ -545,6 +549,7 @@
       breakMinutes: 2,
       breakRemainingSeconds: 0,
       breakStarted: false,
+      breakEnded: false,
       currentBreakTask: '',
       shopEditMode: false,
       editingRewardId: null
@@ -588,6 +593,15 @@
         this.playTone(440, 'sawtooth', 0.22, 0, 0.2);
         this.playTone(349.23, 'sawtooth', 0.35, 0.22, 0.22);
       },
+      playBreakOver() {
+        // A warm rising call-back chime, repeated so it is hard to miss.
+        this.playTone(587.33, 'triangle', 0.2, 0, 0.26);
+        this.playTone(880, 'triangle', 0.2, 0.18, 0.28);
+        this.playTone(1174.66, 'sine', 0.45, 0.36, 0.3);
+        this.playTone(587.33, 'triangle', 0.2, 0.9, 0.26);
+        this.playTone(880, 'triangle', 0.2, 1.08, 0.28);
+        this.playTone(1174.66, 'sine', 0.5, 1.26, 0.3);
+      },
       playCoin() {
         this.playTone(987.77, 'sine', 0.12, 0, 0.2);
         this.playTone(1318.51, 'sine', 0.35, 0.09, 0.24);
@@ -596,6 +610,15 @@
         this.playTone(600, 'sine', 0.06, 0, 0.08);
       }
     };
+
+    // Vibration follows the same on/off switch as the sounds.
+    // Supported on Android browsers; iOS Safari ignores it, so it is a bonus, not a requirement.
+    function vibrate(pattern) {
+      if (!persisted.soundEnabled) return;
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch (e) {}
+    }
 
     function clearTimers() {
       if (appState.timerInterval) {
@@ -857,6 +880,7 @@
         if (appState.remainingSeconds === 0 && !appState.alertPlayed) {
           appState.alertPlayed = true;
           AudioFX.playAlertZero();
+          vibrate([300, 120, 300]);
         }
         updateTimerDOM();
       }, 1000);
@@ -954,6 +978,7 @@
         render();
       } else {
         appState.breakStarted = false;
+        appState.breakEnded = false;
         appState.breakMinutes = 2;
         pickRandomBreakTask(false);
         appState.screen = 'break';
@@ -979,6 +1004,7 @@
       appState.breakMinutes = mins;
       appState.breakRemainingSeconds = mins * 60;
       appState.breakStarted = true;
+      appState.breakEnded = false;
       if (!appState.currentBreakTask) pickRandomBreakTask(false);
       render();
 
@@ -986,15 +1012,16 @@
         appState.breakRemainingSeconds -= 1;
         if (appState.breakRemainingSeconds <= 0) {
           clearTimers();
-          AudioFX.playAlertZero();
           appState.breakRemainingSeconds = 0;
+          appState.breakEnded = true;
+          AudioFX.playBreakOver();
+          vibrate([250, 120, 250, 120, 450]);
+          render();
+          return;
         }
         const el = document.getElementById('break-clock');
         if (el) {
           el.textContent = formatTime(appState.breakRemainingSeconds);
-          if (appState.breakRemainingSeconds === 0) {
-            el.classList.add('text-amber-400');
-          }
         }
       }, 1000);
     }
@@ -1529,9 +1556,11 @@
                 ${t('startBreakBtn', appState.breakMinutes)}
               </button>
             ` : `
-              <div class="w-full rounded-3xl bg-sky-950/40 border-2 border-sky-500/50 p-5 mb-5">
-                <div class="text-xs font-bold text-sky-300 mb-1">${t('breakRemaining')}</div>
-                <div id="break-clock" dir="ltr" class="text-6xl font-black text-sky-400 tabular-nums">
+              <div class="w-full rounded-3xl p-5 mb-5 border-2 ${appState.breakEnded ? 'bg-amber-950/40 border-amber-400 urgent-pulse' : 'bg-sky-950/40 border-sky-500/50'}">
+                <div class="text-xs font-bold mb-1 ${appState.breakEnded ? 'text-amber-300' : 'text-sky-300'}">
+                  ${appState.breakEnded ? t('breakOverBadge') : t('breakRemaining')}
+                </div>
+                <div id="break-clock" dir="ltr" class="text-6xl font-black tabular-nums ${appState.breakEnded ? 'text-amber-400' : 'text-sky-400'}">
                   ${formatTime(appState.breakRemainingSeconds)}
                 </div>
               </div>
@@ -1551,8 +1580,8 @@
           </main>
 
           <footer class="pt-4">
-            <button onclick="nextExerciseFromBreak()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xl sm:text-2xl shadow-xl active:scale-95 transition">
-              ${t('skipBreakNext')} ➡️
+            <button onclick="nextExerciseFromBreak()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xl sm:text-2xl shadow-xl active:scale-95 transition ${appState.breakEnded ? 'green-glow' : ''}">
+              ${appState.breakEnded ? t('backToTaskBtn') : t('skipBreakNext') + ' ➡️'}
             </button>
           </footer>
         </div>
