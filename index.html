@@ -49,6 +49,8 @@
       background-position: 0 0, 14px 14px;
       color: var(--ink);
       overflow-x: hidden;
+      height: 100dvh;
+      max-height: 100dvh;
     }
 
     .tabular-nums {
@@ -160,9 +162,9 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between text-zinc-900 selection:bg-amber-300 selection:text-zinc-950">
+<body class="h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col justify-between text-zinc-900 selection:bg-amber-300 selection:text-zinc-950">
 
-  <div id="app" class="w-full max-w-md mx-auto min-h-screen flex flex-col p-4 sm:p-6 relative"></div>
+  <div id="app" class="w-full max-w-md mx-auto h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col p-3 sm:p-5 relative"></div>
 
   <div id="modal-container"></div>
 
@@ -275,8 +277,9 @@
         breakBeforeExercise: (n, label) => `הפסקה לפני שלב ${n} (${label})`,
         breakTimeTitle: 'זמן הפסקה! 🔋',
         howManyBreakMins: 'כמה דקות הפסקה בא לך?',
-        oneMinute: '1 דקה',
-        xMinutes: (m) => `${m} דקות`,
+        startBreakBtn: 'מתחילים הפסקה ▶',
+        freeLabel: 'חינם 💛',
+        redeemFreeMsg: 'זה חינם תמיד — בלי מטבעות. פשוט כי התאמצת.',
         breakRemaining: 'זמן הפסקה שנותר',
         randomBreakTaskBadge: '🎲 משימת הפסקה מוגרלת',
         rollAnotherTask: 'הגרל משימה אחרת 🎲',
@@ -382,8 +385,9 @@
         breakBeforeExercise: (n, label) => `Break before Step ${n} (${label})`,
         breakTimeTitle: 'Break Time! 🔋',
         howManyBreakMins: 'How many minutes of break?',
-        oneMinute: '1 Minute',
-        xMinutes: (m) => `${m} Minutes`,
+        startBreakBtn: 'Start Break ▶',
+        freeLabel: 'Free 💛',
+        redeemFreeMsg: 'This one is always free — no coins. Just because you tried.',
         breakRemaining: 'Break time remaining',
         randomBreakTaskBadge: '🎲 Random Break Activity',
         rollAnotherTask: 'Roll Another Activity 🎲',
@@ -456,7 +460,7 @@
 
     const DEFAULT_REWARDS_BY_LANG = {
       he: [
-        { id: 'r1', emoji: '🤗', title: 'חיבוק ענק מאמא/אבא', cost: 50 },
+        { id: 'r1', emoji: '🤗', title: 'חיבוק ענק מאמא/אבא', cost: 0 },
         { id: 'r2', emoji: '😘', title: 'נשיקה + כיף מיוחד', cost: 50 },
         { id: 'r3', emoji: '🍦', title: 'לצאת לאכול גלידה ביחד', cost: 100 },
         { id: 'r4', emoji: '🎨', title: 'זמן יצירה / לצייר ביחד 20 דק׳', cost: 120 },
@@ -466,7 +470,7 @@
         { id: 'r8', emoji: '🍕', title: 'לבחור מה אוכלים לארוחת ערב', cost: 250 }
       ],
       en: [
-        { id: 'r1', emoji: '🤗', title: 'Giant Hug from Mom / Dad', cost: 50 },
+        { id: 'r1', emoji: '🤗', title: 'Giant Hug from Mom / Dad', cost: 0 },
         { id: 'r2', emoji: '🙌', title: 'Special High-Five & Cheer', cost: 50 },
         { id: 'r3', emoji: '🍦', title: 'Go Out for Ice Cream Together', cost: 100 },
         { id: 'r4', emoji: '🎨', title: '20 Mins Art / Drawing Together', cost: 120 },
@@ -507,6 +511,16 @@
     const CELEBRATION_EMOJIS = ['🔥', '🚀', '⚡', '🏆', '🎯', '🌟', '💥'];
     const STORAGE_KEY = 'focus_tracker_adhd_v2';
 
+    // The giant hug is always free: trying is what earns it.
+    function migrateRewards(saved, lang) {
+      const list = Array.isArray(saved.rewards) && saved.rewards.length
+        ? saved.rewards.map(r => ({ ...r }))
+        : [...DEFAULT_REWARDS_BY_LANG[lang]];
+      const hug = list.find(r => r.id === 'r1');
+      if (hug && !saved.customRewardsEdited) hug.cost = 0;
+      return list;
+    }
+
     function loadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -515,7 +529,7 @@
           return {
             lang,
             coins: typeof saved.coins === 'number' ? saved.coins : 0,
-            rewards: Array.isArray(saved.rewards) && saved.rewards.length ? saved.rewards : [...DEFAULT_REWARDS_BY_LANG[lang]],
+            rewards: migrateRewards(saved, lang),
             breakTasks: Array.isArray(saved.breakTasks) && saved.breakTasks.length ? saved.breakTasks : [...DEFAULT_BREAK_TASKS_BY_LANG[lang]],
             customRewardsEdited: !!saved.customRewardsEdited,
             customBreakTasksEdited: !!saved.customBreakTasksEdited,
@@ -591,6 +605,7 @@
       lastResult: null,
       sessionResults: [],
       breakMinutes: 2,
+      breakSelectedMinutes: 5,
       breakRemainingSeconds: 0,
       breakStarted: false,
       currentBreakTask: '',
@@ -642,6 +657,15 @@
       },
       playTap() {
         this.playTone(600, 'sine', 0.06, 0, 0.08);
+      },
+      vibrate(pattern) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      },
+      alertZero() {
+        this.playAlertZero();
+        this.vibrate([260, 120, 260, 120, 420]);
       }
     };
 
@@ -904,7 +928,7 @@
         appState.remainingSeconds -= 1;
         if (appState.remainingSeconds === 0 && !appState.alertPlayed) {
           appState.alertPlayed = true;
-          AudioFX.playAlertZero();
+          AudioFX.alertZero();
         }
         updateTimerDOM();
       }, 1000);
@@ -1020,6 +1044,12 @@
       if (appState.screen === 'break') render();
     }
 
+    function setBreakMinutes(mins) {
+      if (isNaN(mins)) return;
+      appState.breakSelectedMinutes = Math.max(1, Math.min(30, mins));
+      render();
+    }
+
     function startBreakTimer(mins) {
       AudioFX.playTap();
       clearTimers();
@@ -1033,7 +1063,7 @@
         appState.breakRemainingSeconds -= 1;
         if (appState.breakRemainingSeconds <= 0) {
           clearTimers();
-          AudioFX.playAlertZero();
+          AudioFX.alertZero();
           appState.breakRemainingSeconds = 0;
         }
         const el = document.getElementById('break-clock');
@@ -1064,7 +1094,7 @@
       }
       showConfirmModal(
         t('redeemConfirmTitle', reward.title),
-        t('redeemConfirmMsg', reward.cost),
+        reward.cost === 0 ? t('redeemFreeMsg') : t('redeemConfirmMsg', reward.cost),
         () => {
           persisted.coins -= reward.cost;
           saveState();
@@ -1198,8 +1228,8 @@
 
     function renderAppBadgeIcon() {
       return `
-        <div class="w-16 h-16 rounded-2xl bg-[#FF6B35] border-[3.5px] border-zinc-900 shadow-[4px_4px_0px_#18181B] flex items-center justify-center shrink-0 float-badge">
-          <svg class="w-11 h-11" viewBox="0 0 120 120" fill="none">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FF6B35] border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181B] flex items-center justify-center shrink-0 float-badge">
+          <svg class="w-8 h-8 sm:w-10 sm:h-10" viewBox="0 0 120 120" fill="none">
             <circle cx="60" cy="60" r="44" fill="#FFFBF2" stroke="#18181B" stroke-width="7"/>
             <path d="M66 30L46 63H61L54 90L77 56H61L66 30Z" fill="#10B981" stroke="#18181B" stroke-width="5" stroke-linejoin="round"/>
           </svg>
@@ -1209,37 +1239,37 @@
 
     function renderTopBar({ showHome = true, showCoins = true, showSettings = false, showLangToggle = true, centerText = '' } = {}) {
       return `
-        <header class="w-full flex items-center justify-between gap-2 mb-6">
-          <div class="flex items-center gap-2">
+        <header class="w-full flex items-center justify-between gap-1.5 mb-2 sm:mb-4 shrink-0">
+          <div class="flex items-center gap-1.5">
             ${showHome ? `
-              <button onclick="goHome()" aria-label="Home" class="w-11 h-11 rounded-2xl bg-white brutal-btn-sm flex items-center justify-center text-xl">
+              <button onclick="goHome()" aria-label="Home" class="w-10 h-10 rounded-xl bg-white brutal-btn-sm flex items-center justify-center text-lg">
                 🏠
               </button>
             ` : ''}
             ${showSettings ? `
-              <button onclick="navigateTo('settings')" aria-label="Settings" class="w-11 h-11 rounded-2xl bg-white brutal-btn-sm flex items-center justify-center text-xl">
+              <button onclick="navigateTo('settings')" aria-label="Settings" class="w-10 h-10 rounded-xl bg-white brutal-btn-sm flex items-center justify-center text-lg">
                 ⚙️
               </button>
             ` : ''}
             ${showLangToggle ? `
-              <button onclick="toggleLanguage()" aria-label="Switch Language" class="h-11 px-3.5 rounded-2xl bg-sky-200 brutal-btn-sm flex items-center justify-center font-black text-xs text-zinc-950">
+              <button onclick="toggleLanguage()" aria-label="Switch Language" class="h-10 px-3 rounded-xl bg-sky-200 brutal-btn-sm flex items-center justify-center font-black text-xs text-zinc-950">
                 ${persisted.lang === 'he' ? 'EN 🌐' : 'עב 🌐'}
               </button>
             ` : ''}
           </div>
 
           ${centerText ? `
-            <div class="px-3.5 py-1.5 rounded-full bg-white border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181B] font-black text-xs sm:text-sm text-zinc-900 truncate">
+            <div class="px-3 py-1 rounded-full bg-white border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] font-black text-xs text-zinc-900 truncate">
               ${centerText}
             </div>
           ` : ''}
 
           ${showCoins ? `
-            <button onclick="navigateTo('shop')" class="flex items-center gap-1.5 bg-amber-300 brutal-btn-sm px-3.5 py-2 rounded-2xl shrink-0">
-              <span class="text-lg">🪙</span>
-              <span class="font-display font-bold text-base sm:text-lg text-zinc-950 tabular-nums">${persisted.coins}</span>
+            <button onclick="navigateTo('shop')" class="flex items-center gap-1 bg-amber-300 brutal-btn-sm px-3 py-1.5 rounded-xl shrink-0">
+              <span class="text-base">🪙</span>
+              <span class="font-display font-bold text-sm sm:text-base text-zinc-950 tabular-nums">${persisted.coins}</span>
             </button>
-          ` : '<div class="w-11"></div>'}
+          ` : '<div class="w-10"></div>'}
         </header>
       `;
     }
@@ -1249,33 +1279,33 @@
       const alignClass = persisted.lang === 'he' ? 'text-right' : 'text-left';
 
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({ showHome: false, showCoins: true, showSettings: true, showLangToggle: true })}
 
-          <main class="flex-1 flex flex-col items-center justify-center text-center my-2">
-            <div class="mb-4 flex flex-col items-center gap-3">
+          <main class="flex-1 min-h-0 flex flex-col items-center justify-center text-center">
+            <div class="mb-2.5 flex flex-col items-center gap-2">
               ${renderAppBadgeIcon()}
-              <div class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-200 border-[2.5px] border-zinc-900 shadow-[3px_3px_0px_#18181B] text-zinc-950 font-black text-xs sm:text-sm">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-200 border-[2px] border-zinc-900 shadow-[2px_2px_0px_#18181B] text-zinc-950 font-black text-xs">
                 <span>⚡</span>
                 <span>${t('sharpFocus')}</span>
               </div>
             </div>
 
-            <h1 class="font-display text-5xl sm:text-6xl font-bold tracking-tight text-zinc-950 mb-2 leading-none">
-              Focus <span class="inline-block bg-[#10B981] text-zinc-950 px-3 py-0.5 rounded-2xl border-[3.5px] border-zinc-900 shadow-[4px_4px_0px_#18181B] -rotate-2">Tracker</span>
+            <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-zinc-950 mb-1.5 leading-none">
+              Focus <span class="inline-block bg-[#10B981] text-zinc-950 px-2.5 py-0.5 rounded-xl border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181B] -rotate-2">Tracker</span>
             </h1>
 
-            <p class="text-zinc-700 text-base sm:text-lg font-bold mb-8 max-w-xs">
+            <p class="text-zinc-700 text-sm sm:text-base font-bold mb-5 max-w-xs">
               ${t('subtitle')}
             </p>
 
-            <button onclick="startNewSession()" class="w-full max-w-xs py-6 rounded-3xl bg-[#FF6B35] brutal-btn text-zinc-950 font-display font-bold text-4xl tracking-wide flex items-center justify-center gap-3">
+            <button onclick="startNewSession()" class="w-full max-w-xs py-4 sm:py-5 rounded-3xl bg-[#FF6B35] brutal-btn text-zinc-950 font-display font-bold text-3xl sm:text-4xl tracking-wide flex items-center justify-center gap-3">
               <span>START</span>
               <span>🚀</span>
             </button>
 
             ${persisted.stats.totalCompleted > 0 ? `
-              <div class="mt-7 flex items-center gap-4 text-sm font-black text-zinc-900 bg-white border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181B] px-5 py-2 rounded-2xl">
+              <div class="mt-4 flex items-center gap-3 text-xs sm:text-sm font-black text-zinc-900 bg-white border-[2.5px] border-zinc-900 shadow-[3px_3px_0px_#18181B] px-4 py-1.5 rounded-xl">
                 <span class="text-emerald-700">✅ ${persisted.stats.greenCount} ${t('onTimeStat')}</span>
                 <span class="text-zinc-300">|</span>
                 <span class="text-rose-600">⏰ ${persisted.stats.redCount} ${t('overtimeStat')}</span>
@@ -1283,19 +1313,19 @@
             ` : ''}
           </main>
 
-          <footer class="pt-4 space-y-3">
-            <button onclick="navigateTo('shop')" class="w-full py-3.5 px-5 rounded-3xl bg-amber-300 brutal-btn flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-white border-[2.5px] border-zinc-900 flex items-center justify-center text-2xl">🎁</div>
+          <footer class="pt-2 space-y-2 shrink-0">
+            <button onclick="navigateTo('shop')" class="w-full py-2.5 px-4 rounded-2xl bg-amber-300 brutal-btn flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-white border-[2.5px] border-zinc-900 flex items-center justify-center text-xl shrink-0">🎁</div>
                 <div class="${alignClass}">
-                  <div class="font-black text-lg sm:text-xl text-zinc-950">${t('giftShop')}</div>
-                  <div class="text-xs font-extrabold text-zinc-800">${t('giftShopSub')}</div>
+                  <div class="font-black text-base sm:text-lg text-zinc-950 leading-tight">${t('giftShop')}</div>
+                  <div class="text-[11px] font-extrabold text-zinc-800">${t('giftShopSub')}</div>
                 </div>
               </div>
-              <span class="text-xl font-black text-zinc-950">${arrowIcon}</span>
+              <span class="text-lg font-black text-zinc-950">${arrowIcon}</span>
             </button>
 
-            <button onclick="openShareAndInstallModal()" class="w-full py-3 px-4 rounded-2xl bg-white brutal-btn-sm text-zinc-900 font-black text-xs sm:text-sm flex items-center justify-center gap-2">
+            <button onclick="openShareAndInstallModal()" class="w-full py-2.5 px-3 rounded-xl bg-white brutal-btn-sm text-zinc-900 font-black text-xs flex items-center justify-center gap-1.5">
               <span>${t('shareBtn')}</span>
             </button>
           </footer>
@@ -1313,17 +1343,17 @@
       const activeTask = appState.taskLabel || t('taskTypeHomework');
 
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({ showHome: true, showCoins: true })}
 
-          <main class="flex-1 flex flex-col items-center justify-center text-center my-1">
-            <h2 class="text-2xl sm:text-3xl font-black text-zinc-950 mb-3 leading-tight">
+          <main class="flex-1 min-h-0 flex flex-col items-center justify-center text-center">
+            <h2 class="text-xl sm:text-2xl font-black text-zinc-950 mb-2 leading-tight">
               ${t('whatTaskType')}
             </h2>
 
-            <div class="grid grid-cols-3 gap-2 w-full mb-3">
+            <div class="grid grid-cols-3 gap-1.5 w-full mb-2">
               ${taskPresets.map(preset => `
-                <button onclick="selectPresetTask('${preset.replace(/'/g, "\\'")}')" class="py-2.5 px-2 rounded-2xl font-black text-xs sm:text-sm brutal-btn-sm ${activeTask === preset && !appState.customTaskText ? 'bg-sky-300 text-zinc-950' : 'bg-white text-zinc-800'}">
+                <button onclick="selectPresetTask('${preset.replace(/'/g, "\\'")}')" class="py-2 px-1.5 rounded-xl font-black text-xs brutal-btn-sm ${activeTask === preset && !appState.customTaskText ? 'bg-sky-300 text-zinc-950' : 'bg-white text-zinc-800'}">
                   ${preset}
                 </button>
               `).join('')}
@@ -1334,32 +1364,32 @@
               value="${appState.customTaskText.replace(/"/g, '&quot;')}"
               oninput="updateCustomTaskInput(this.value)"
               placeholder="${t('taskTypeCustomPlaceholder')}"
-              class="w-full mb-6 bg-white border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181B] rounded-2xl px-4 py-2.5 text-sm font-bold text-zinc-950 placeholder:text-zinc-400"
+              class="w-full mb-4 bg-white border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-zinc-950 placeholder:text-zinc-400"
             />
 
-            <h3 class="text-2xl sm:text-3xl font-black text-zinc-950 mb-5 leading-tight">
+            <h3 class="text-lg sm:text-xl font-black text-zinc-950 mb-3 leading-tight">
               ${t('howManyExercises', activeTask)}
             </h3>
 
-            <div class="flex items-center justify-center gap-5 mb-6">
-              <button onclick="setExerciseCount(${appState.totalExercises - 1})" class="w-15 h-15 w-14 h-14 rounded-2xl bg-white brutal-btn text-3xl font-black text-zinc-950">-</button>
-              <div class="w-24 h-20 rounded-3xl bg-amber-300 border-[3.5px] border-zinc-900 shadow-[6px_6px_0px_#18181B] flex items-center justify-center font-display text-5xl font-bold text-zinc-950 tabular-nums">
+            <div class="flex items-center justify-center gap-4 mb-4">
+              <button onclick="setExerciseCount(${appState.totalExercises - 1})" class="w-12 h-12 rounded-2xl bg-white brutal-btn text-2xl font-black text-zinc-950">-</button>
+              <div class="w-20 h-16 rounded-2xl bg-amber-300 border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181B] flex items-center justify-center font-display text-4xl font-bold text-zinc-950 tabular-nums">
                 ${appState.totalExercises}
               </div>
-              <button onclick="setExerciseCount(${appState.totalExercises + 1})" class="w-14 h-14 rounded-2xl bg-white brutal-btn text-3xl font-black text-zinc-950">+</button>
+              <button onclick="setExerciseCount(${appState.totalExercises + 1})" class="w-12 h-12 rounded-2xl bg-white brutal-btn text-2xl font-black text-zinc-950">+</button>
             </div>
 
-            <div class="grid grid-cols-5 gap-2 w-full mb-6">
+            <div class="grid grid-cols-5 gap-1.5 w-full mb-2">
               ${quickNumbers.map(n => `
-                <button onclick="setExerciseCount(${n})" class="py-3 rounded-2xl font-display font-bold text-lg tabular-nums brutal-btn-sm ${appState.totalExercises === n ? 'bg-[#10B981] text-zinc-950' : 'bg-white text-zinc-900'}">
+                <button onclick="setExerciseCount(${n})" class="py-2 rounded-xl font-display font-bold text-base tabular-nums brutal-btn-sm ${appState.totalExercises === n ? 'bg-[#10B981] text-zinc-950' : 'bg-white text-zinc-900'}">
                   ${n}
                 </button>
               `).join('')}
             </div>
           </main>
 
-          <footer>
-            <button onclick="confirmExerciseCount()" class="w-full py-5 rounded-3xl bg-[#FF6B35] brutal-btn text-zinc-950 font-black text-2xl">
+          <footer class="pt-2 shrink-0">
+            <button onclick="confirmExerciseCount()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-[#FF6B35] brutal-btn text-zinc-950 font-black text-xl">
               ${t('continueBtn')} ➡️
             </button>
           </footer>
@@ -1371,43 +1401,43 @@
       const presets = [1, 2, 5, 10, 15, 20, 25, 30];
       const activeTask = appState.taskLabel || t('taskTypeHomework');
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({
             showHome: true,
             showCoins: true,
             centerText: t('exerciseXofY', appState.currentExerciseIndex, appState.totalExercises, activeTask)
           })}
 
-          <main class="flex-1 flex flex-col items-center justify-center text-center">
-            <h2 class="text-2xl sm:text-3xl font-black text-zinc-950 mb-2 leading-snug">
+          <main class="flex-1 min-h-0 flex flex-col items-center justify-center text-center">
+            <h2 class="text-xl sm:text-2xl font-black text-zinc-950 mb-1 leading-snug">
               ${t('howLongExercise', activeTask)}
             </h2>
-            <p class="text-zinc-600 font-extrabold text-sm mb-8">${t('max30Mins')}</p>
+            <p class="text-zinc-600 font-extrabold text-xs mb-4">${t('max30Mins')}</p>
 
-            <div class="flex items-center justify-center gap-4 mb-6">
-              <button onclick="setExerciseMinutes(${appState.selectedMinutes - 1})" class="w-14 h-14 rounded-2xl bg-white brutal-btn text-xl font-black text-zinc-950">-1</button>
-              <div class="px-8 py-5 rounded-3xl bg-sky-200 border-[3.5px] border-zinc-900 shadow-[6px_6px_0px_#18181B] flex flex-col items-center justify-center min-w-[160px]">
-                <span class="font-display text-5xl font-bold text-zinc-950 tabular-nums">${appState.selectedMinutes}</span>
-                <span class="text-sm font-black text-zinc-800 mt-1">${t('minutesLabel')}</span>
+            <div class="flex items-center justify-center gap-3 mb-4">
+              <button onclick="setExerciseMinutes(${appState.selectedMinutes - 1})" class="w-12 h-12 rounded-2xl bg-white brutal-btn text-lg font-black text-zinc-950">-1</button>
+              <div class="px-6 py-3 rounded-2xl bg-sky-200 border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181B] flex flex-col items-center justify-center min-w-[135px]">
+                <span class="font-display text-4xl font-bold text-zinc-950 tabular-nums">${appState.selectedMinutes}</span>
+                <span class="text-xs font-black text-zinc-800">${t('minutesLabel')}</span>
               </div>
-              <button onclick="setExerciseMinutes(${appState.selectedMinutes + 1})" class="w-14 h-14 rounded-2xl bg-white brutal-btn text-xl font-black text-zinc-950">+1</button>
+              <button onclick="setExerciseMinutes(${appState.selectedMinutes + 1})" class="w-12 h-12 rounded-2xl bg-white brutal-btn text-lg font-black text-zinc-950">+1</button>
             </div>
 
-            <div class="w-full px-2 mb-7">
+            <div class="w-full px-2 mb-5">
               <input type="range" min="1" max="30" value="${appState.selectedMinutes}" oninput="setExerciseMinutes(parseInt(this.value, 10))" class="w-full brutal-slider" />
             </div>
 
-            <div class="grid grid-cols-4 gap-2.5 w-full mb-6">
+            <div class="grid grid-cols-4 gap-2 w-full mb-2">
               ${presets.map(m => `
-                <button onclick="setExerciseMinutes(${m})" class="py-3 rounded-2xl font-black text-base tabular-nums brutal-btn-sm ${appState.selectedMinutes === m ? 'bg-amber-300 text-zinc-950' : 'bg-white text-zinc-900'}">
+                <button onclick="setExerciseMinutes(${m})" class="py-2.5 rounded-xl font-black text-sm tabular-nums brutal-btn-sm ${appState.selectedMinutes === m ? 'bg-amber-300 text-zinc-950' : 'bg-white text-zinc-900'}">
                   ${m} ${t('minShort')}
                 </button>
               `).join('')}
             </div>
           </main>
 
-          <footer>
-            <button onclick="startExerciseTimer()" class="w-full py-5 rounded-3xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-2xl">
+          <footer class="pt-2 shrink-0">
+            <button onclick="startExerciseTimer()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-xl">
               ${t('letsStart')}
             </button>
           </footer>
@@ -1425,21 +1455,21 @@
       const activeTask = appState.taskLabel || t('taskTypeHomework');
 
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({
             showHome: true,
             showCoins: true,
             centerText: t('exerciseXslashY', appState.currentExerciseIndex, appState.totalExercises, activeTask)
           })}
 
-          <main class="flex-1 flex flex-col items-center justify-center my-2">
-            <div id="timer-card" class="w-full brutal-card ${isNegative ? 'bg-rose-100 urgent-pulse' : 'bg-white'} p-6 sm:p-8 flex flex-col items-center justify-center relative transition-all">
+          <main class="flex-1 min-h-0 flex flex-col items-center justify-center">
+            <div id="timer-card" class="w-full brutal-card ${isNegative ? 'bg-rose-100 urgent-pulse' : 'bg-white'} p-4 sm:p-6 flex flex-col items-center justify-center relative transition-all">
               
-              <div id="timer-status-badge" class="px-4 py-1.5 rounded-full text-sm font-black mb-6 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] ${isNegative ? 'bg-rose-500 text-white' : 'bg-emerald-300 text-zinc-950'}">
+              <div id="timer-status-badge" class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-black mb-3 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] ${isNegative ? 'bg-rose-500 text-white' : 'bg-emerald-300 text-zinc-950'}">
                 ${isNegative ? t('overtimeWarning') : t('fullFocusStatus')}
               </div>
 
-              <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+              <div class="relative w-52 h-52 sm:w-64 sm:h-64 flex items-center justify-center">
                 <svg class="w-full h-full -rotate-90" viewBox="0 0 260 260">
                   <circle cx="130" cy="130" r="114" stroke="#E4E4E7" stroke-width="16" fill="#FFFBF2" />
                   <circle cx="130" cy="130" r="122" stroke="#18181B" stroke-width="3.5" fill="none" />
@@ -1447,7 +1477,7 @@
                   <circle id="timer-ring" cx="130" cy="130" r="114" stroke="${isNegative ? '#EF4444' : '#10B981'}" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}" style="transition: stroke-dashoffset 0.4s linear, stroke 0.3s;" />
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <div id="timer-clock" dir="ltr" class="font-display text-7xl sm:text-8xl font-bold tracking-tight tabular-nums ${isNegative ? 'text-rose-600' : 'text-zinc-900'}">
+                  <div id="timer-clock" dir="ltr" class="font-display text-6xl sm:text-7xl font-bold tracking-tight tabular-nums ${isNegative ? 'text-rose-600' : 'text-zinc-900'}">
                     ${formatTime(rem)}
                   </div>
                 </div>
@@ -1456,8 +1486,8 @@
             </div>
           </main>
 
-          <footer class="pt-4">
-            <button onclick="completeExercise()" class="w-full py-6 rounded-3xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-3xl flex items-center justify-center gap-3">
+          <footer class="pt-3 shrink-0">
+            <button onclick="completeExercise()" class="w-full py-4 sm:py-5 rounded-2xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-2xl sm:text-3xl flex items-center justify-center gap-2">
               <span>${t('doneBtn')}</span>
               <span>✓</span>
             </button>
@@ -1472,36 +1502,36 @@
       const isLast = appState.currentExerciseIndex >= appState.totalExercises;
 
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({ showHome: true, showCoins: true })}
 
-          <main class="flex-1 flex flex-col items-center justify-center text-center animate-pop">
-            <div class="w-28 h-28 rounded-3xl ${isGreen ? 'bg-emerald-300' : 'bg-sky-200'} border-[3.5px] border-zinc-900 shadow-[6px_6px_0px_#18181B] flex items-center justify-center text-7xl mb-5 float-badge">
+          <main class="flex-1 min-h-0 flex flex-col items-center justify-center text-center animate-pop">
+            <div class="w-22 h-22 w-20 h-20 sm:w-24 sm:h-24 rounded-3xl ${isGreen ? 'bg-emerald-300' : 'bg-sky-200'} border-[3px] border-zinc-900 shadow-[5px_5px_0px_#18181B] flex items-center justify-center text-5xl sm:text-6xl mb-4 float-badge">
               ${res.emoji}
             </div>
 
-            <h2 class="text-3xl sm:text-4xl font-black mb-2 text-zinc-950">
+            <h2 class="text-2xl sm:text-3xl font-black mb-1.5 text-zinc-950">
               ${isGreen ? t('champTitle') : t('overtimeTitle')}
             </h2>
 
-            <p class="text-zinc-700 font-extrabold text-base mb-8">
+            <p class="text-zinc-700 font-extrabold text-sm sm:text-base mb-5">
               ${isGreen
                 ? t('savedTimeMsg', formatShortDuration(res.remainingSeconds))
                 : t('overtimeMsg', formatShortDuration(Math.abs(res.remainingSeconds)))
               }
             </p>
 
-            <div class="w-full max-w-xs brutal-card p-6 ${isGreen ? 'bg-amber-300' : 'bg-white'} mb-6">
-              <div class="text-sm font-black text-zinc-800 mb-1">${t('earnedThisExercise')}</div>
-              <div class="flex items-center justify-center gap-2 font-display text-5xl font-bold text-zinc-950 tabular-nums">
+            <div class="w-full max-w-xs brutal-card p-4 sm:p-5 ${isGreen ? 'bg-amber-300' : 'bg-white'} mb-2">
+              <div class="text-xs sm:text-sm font-black text-zinc-800 mb-1">${t('earnedThisExercise')}</div>
+              <div class="flex items-center justify-center gap-2 font-display text-4xl sm:text-5xl font-bold text-zinc-950 tabular-nums">
                 <span>+${res.coins}</span>
-                <span class="text-4xl">🪙</span>
+                <span class="text-3xl">🪙</span>
               </div>
             </div>
           </main>
 
-          <footer>
-            <button onclick="proceedAfterResult()" class="w-full py-5 rounded-3xl bg-[#FF6B35] brutal-btn text-zinc-950 font-black text-2xl">
+          <footer class="pt-2 shrink-0">
+            <button onclick="proceedAfterResult()" class="w-full py-4 rounded-2xl bg-[#FF6B35] brutal-btn text-zinc-950 font-black text-xl">
               ${isLast ? t('toSessionSummary') : t('toShortBreak')}
             </button>
           </footer>
@@ -1511,51 +1541,70 @@
 
     function renderBreak() {
       const quickBreaks = [1, 2, 5, 10];
+      const chosen = appState.breakSelectedMinutes;
       const activeTask = appState.taskLabel || t('taskTypeHomework');
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({
             showHome: true,
             showCoins: true,
             centerText: t('breakBeforeExercise', appState.currentExerciseIndex + 1, activeTask)
           })}
 
-          <main class="flex-1 flex flex-col items-center justify-center text-center my-2">
-            <h2 class="text-3xl font-black text-zinc-950 mb-4">${t('breakTimeTitle')}</h2>
+          <main class="flex-1 min-h-0 flex flex-col items-center justify-center text-center">
+            <h2 class="text-2xl sm:text-3xl font-black text-zinc-950 mb-2">${t('breakTimeTitle')}</h2>
 
             ${!appState.breakStarted ? `
-              <p class="text-zinc-700 font-extrabold mb-4">${t('howManyBreakMins')}</p>
-              <div class="grid grid-cols-2 gap-3 w-full mb-6">
+              <p class="text-zinc-700 text-xs sm:text-sm font-extrabold mb-2.5">${t('howManyBreakMins')}</p>
+
+              <div class="flex items-center justify-center gap-3 mb-3">
+                <button onclick="setBreakMinutes(${chosen - 1})" class="w-11 h-11 rounded-2xl bg-white brutal-btn text-lg font-black text-zinc-950">-1</button>
+                <div class="px-5 py-2.5 rounded-2xl bg-sky-200 border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181B] flex flex-col items-center justify-center min-w-[125px]">
+                  <span class="font-display text-3xl font-bold text-zinc-950 tabular-nums">${chosen}</span>
+                  <span class="text-xs font-black text-zinc-800">${t('minutesLabel')}</span>
+                </div>
+                <button onclick="setBreakMinutes(${chosen + 1})" class="w-11 h-11 rounded-2xl bg-white brutal-btn text-lg font-black text-zinc-950">+1</button>
+              </div>
+
+              <div class="w-full px-2 mb-3">
+                <input type="range" min="1" max="30" value="${chosen}" oninput="setBreakMinutes(parseInt(this.value, 10))" class="w-full brutal-slider" />
+              </div>
+
+              <div class="grid grid-cols-4 gap-2 w-full mb-3">
                 ${quickBreaks.map(m => `
-                  <button onclick="startBreakTimer(${m})" class="py-5 rounded-3xl bg-sky-300 brutal-btn text-zinc-950 font-black text-2xl">
-                    ${m === 1 ? t('oneMinute') : t('xMinutes', m)}
+                  <button onclick="setBreakMinutes(${m})" class="py-2.5 rounded-xl font-black text-sm tabular-nums brutal-btn-sm ${chosen === m ? 'bg-amber-300 text-zinc-950' : 'bg-white text-zinc-900'}">
+                    ${m} ${t('minShort')}
                   </button>
                 `).join('')}
               </div>
+
+              <button onclick="startBreakTimer(${chosen})" class="w-full py-3.5 rounded-2xl bg-sky-300 brutal-btn text-zinc-950 font-black text-lg sm:text-xl mb-3">
+                ${t('startBreakBtn')}
+              </button>
             ` : `
-              <div class="w-full brutal-card bg-sky-200 p-5 mb-5">
-                <div class="text-xs font-black text-zinc-800 mb-1">${t('breakRemaining')}</div>
-                <div id="break-clock" dir="ltr" class="font-display text-6xl font-bold text-zinc-950 tabular-nums">
+              <div class="w-full brutal-card bg-sky-200 p-3.5 mb-3">
+                <div class="text-xs font-black text-zinc-800 mb-0.5">${t('breakRemaining')}</div>
+                <div id="break-clock" dir="ltr" class="font-display text-5xl font-bold text-zinc-950 tabular-nums">
                   ${formatTime(appState.breakRemainingSeconds)}
                 </div>
               </div>
             `}
 
-            <div class="w-full brutal-card bg-purple-200 p-5 text-center">
-              <div class="inline-block px-3.5 py-1 rounded-full bg-white border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] text-zinc-950 text-xs font-black mb-3">
+            <div class="w-full brutal-card bg-purple-200 p-4 text-center">
+              <div class="inline-block px-3 py-0.5 rounded-full bg-white border-[2px] border-zinc-900 shadow-[2px_2px_0px_#18181B] text-zinc-950 text-xs font-black mb-2">
                 ${t('randomBreakTaskBadge')}
               </div>
-              <div class="text-2xl font-black text-zinc-950 mb-4 leading-snug min-h-[64px] flex items-center justify-center">
+              <div class="text-lg sm:text-xl font-black text-zinc-950 mb-3 leading-snug min-h-[48px] flex items-center justify-center">
                 ${appState.currentBreakTask}
               </div>
-              <button onclick="pickRandomBreakTask(true)" class="px-5 py-2.5 rounded-2xl bg-amber-300 brutal-btn-sm text-zinc-950 font-black text-sm">
+              <button onclick="pickRandomBreakTask(true)" class="px-4 py-2 rounded-xl bg-amber-300 brutal-btn-sm text-zinc-950 font-black text-xs sm:text-sm">
                 ${t('rollAnotherTask')}
               </button>
             </div>
           </main>
 
-          <footer class="pt-4">
-            <button onclick="nextExerciseFromBreak()" class="w-full py-5 rounded-3xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-xl sm:text-2xl">
+          <footer class="pt-2 shrink-0">
+            <button onclick="nextExerciseFromBreak()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-lg sm:text-xl">
               ${t('skipBreakNext')} ➡️
             </button>
           </footer>
@@ -1569,33 +1618,33 @@
       const activeTask = appState.taskLabel || t('taskTypeHomework');
 
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({ showHome: true, showCoins: true })}
 
-          <main class="flex-1 flex flex-col my-2 overflow-y-auto">
-            <div class="text-center mb-6">
-              <h2 class="text-4xl font-black text-zinc-950 mb-3">${t('sessionSummaryTitle')}</h2>
-              <div class="inline-flex items-center gap-2 bg-amber-300 border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181B] px-5 py-2 rounded-2xl">
-                <span class="text-zinc-900 font-black">${t('earnedInSession')}</span>
-                <span class="font-display text-2xl font-bold text-zinc-950 tabular-nums">+${sessionCoins} 🪙</span>
+          <main class="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div class="text-center mb-3 shrink-0">
+              <h2 class="text-2xl sm:text-3xl font-black text-zinc-950 mb-2">${t('sessionSummaryTitle')}</h2>
+              <div class="inline-flex items-center gap-2 bg-amber-300 border-[2.5px] border-zinc-900 shadow-[3px_3px_0px_#18181B] px-4 py-1.5 rounded-xl">
+                <span class="text-zinc-900 text-sm font-black">${t('earnedInSession')}</span>
+                <span class="font-display text-xl font-bold text-zinc-950 tabular-nums">+${sessionCoins} 🪙</span>
               </div>
-              <div class="text-sm font-extrabold text-zinc-700 mt-3">
+              <div class="text-xs font-extrabold text-zinc-700 mt-1.5">
                 ${t('finishedOnTimeCount', greenTotal, appState.sessionResults.length)}
               </div>
             </div>
 
-            <div class="space-y-3 mb-6">
+            <div class="flex-1 min-h-0 space-y-2 overflow-y-auto px-0.5 pb-2">
               ${appState.sessionResults.map(r => {
                 const isGreen = r.status === 'green';
                 return `
-                  <div class="brutal-card-sm p-4 flex items-center justify-between ${isGreen ? 'bg-emerald-200' : 'bg-rose-200'}">
-                    <div class="flex items-center gap-3">
-                      <span class="text-2xl">${isGreen ? '✅' : '⏰'}</span>
+                  <div class="brutal-card-sm p-3 flex items-center justify-between ${isGreen ? 'bg-emerald-200' : 'bg-rose-200'}">
+                    <div class="flex items-center gap-2.5">
+                      <span class="text-xl">${isGreen ? '✅' : '⏰'}</span>
                       <div>
-                        <div class="font-black text-lg text-zinc-950">
+                        <div class="font-black text-sm sm:text-base text-zinc-950">
                           ${t('exerciseNum', r.index, activeTask)}
                         </div>
-                        <div class="text-xs font-extrabold text-zinc-800">
+                        <div class="text-[11px] font-extrabold text-zinc-800">
                           ${isGreen
                             ? t('finishedOnTimeDetail', formatShortDuration(r.remainingSeconds))
                             : t('overtimeDetail', formatShortDuration(Math.abs(r.remainingSeconds)))
@@ -1603,7 +1652,7 @@
                         </div>
                       </div>
                     </div>
-                    <div class="font-display font-bold text-lg tabular-nums px-3 py-1 rounded-xl bg-white border-2 border-zinc-900 text-zinc-950">
+                    <div class="font-display font-bold text-sm sm:text-base tabular-nums px-2.5 py-0.5 rounded-lg bg-white border-2 border-zinc-900 text-zinc-950">
                       +${r.coins} 🪙
                     </div>
                   </div>
@@ -1612,11 +1661,11 @@
             </div>
           </main>
 
-          <footer class="grid grid-cols-2 gap-3 pt-2">
-            <button onclick="navigateTo('home')" class="py-4 rounded-3xl bg-white brutal-btn text-zinc-950 font-black text-lg">
+          <footer class="grid grid-cols-2 gap-2.5 pt-2 shrink-0">
+            <button onclick="navigateTo('home')" class="py-3.5 rounded-2xl bg-white brutal-btn text-zinc-950 font-black text-base">
               ${t('homeBtn')}
             </button>
-            <button onclick="navigateTo('shop')" class="py-4 rounded-3xl bg-amber-300 brutal-btn text-zinc-950 font-black text-lg">
+            <button onclick="navigateTo('shop')" class="py-3.5 rounded-2xl bg-amber-300 brutal-btn text-zinc-950 font-black text-base">
               ${t('giftShop')} 🎁
             </button>
           </footer>
@@ -1626,31 +1675,31 @@
 
     function renderShop() {
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({ showHome: true, showCoins: true, centerText: `${t('giftShop')} 🎁` })}
 
-          <div class="flex items-center justify-between mb-4">
-            <p class="text-sm font-black text-zinc-700">${t('chooseGift')}</p>
-            <button onclick="toggleShopEditMode()" class="px-4 py-2 rounded-2xl text-sm font-black brutal-btn-sm ${appState.shopEditMode ? 'bg-[#10B981] text-zinc-950' : 'bg-white text-zinc-900'}">
+          <div class="flex items-center justify-between mb-2.5 shrink-0">
+            <p class="text-xs sm:text-sm font-black text-zinc-700">${t('chooseGift')}</p>
+            <button onclick="toggleShopEditMode()" class="px-3.5 py-1.5 rounded-xl text-xs font-black brutal-btn-sm ${appState.shopEditMode ? 'bg-[#10B981] text-zinc-950' : 'bg-white text-zinc-900'}">
               ${appState.shopEditMode ? t('doneEditing') : t('editShop')}
             </button>
           </div>
 
           ${appState.shopEditMode ? `
-            <form onsubmit="addNewReward(event)" class="brutal-card bg-amber-100 p-4 mb-5 space-y-3">
-              <div class="text-sm font-black text-zinc-950">${t('addNewGiftHeader')}</div>
+            <form onsubmit="addNewReward(event)" class="brutal-card bg-amber-100 p-3 mb-3 space-y-2 shrink-0">
+              <div class="text-xs font-black text-zinc-950">${t('addNewGiftHeader')}</div>
               <div class="flex gap-2">
-                <input id="new-reward-emoji" type="text" maxlength="4" placeholder="🎁" value="🎁" class="w-14 text-center text-2xl bg-white border-[2.5px] border-zinc-900 rounded-2xl py-2.5 text-zinc-950" />
-                <input id="new-reward-title" type="text" placeholder="${t('giftNamePlaceholder')}" required class="flex-1 bg-white border-[2.5px] border-zinc-900 rounded-2xl px-3.5 py-2.5 text-zinc-950 font-bold text-sm" />
+                <input id="new-reward-emoji" type="text" maxlength="4" placeholder="🎁" value="🎁" class="w-12 text-center text-xl bg-white border-[2px] border-zinc-900 rounded-xl py-1.5 text-zinc-950" />
+                <input id="new-reward-title" type="text" placeholder="${t('giftNamePlaceholder')}" required class="flex-1 bg-white border-[2px] border-zinc-900 rounded-xl px-3 py-1.5 text-zinc-950 font-bold text-xs" />
               </div>
               <div class="flex gap-2">
-                <input id="new-reward-cost" type="number" min="1" max="9999" placeholder="${t('giftCostPlaceholder')}" required class="flex-1 bg-white border-[2.5px] border-zinc-900 rounded-2xl px-3.5 py-2.5 text-zinc-950 font-bold text-sm" />
-                <button type="submit" class="px-6 py-2.5 rounded-2xl bg-[#FF6B35] brutal-btn-sm text-zinc-950 font-black text-sm">${t('addBtn')}</button>
+                <input id="new-reward-cost" type="number" min="1" max="9999" placeholder="${t('giftCostPlaceholder')}" required class="flex-1 bg-white border-[2px] border-zinc-900 rounded-xl px-3 py-1.5 text-zinc-950 font-bold text-xs" />
+                <button type="submit" class="px-5 py-1.5 rounded-xl bg-[#FF6B35] brutal-btn-sm text-zinc-950 font-black text-xs">${t('addBtn')}</button>
               </div>
             </form>
           ` : ''}
 
-          <main class="flex-1 space-y-3.5 overflow-y-auto pb-6 px-0.5">
+          <main class="flex-1 min-h-0 space-y-2.5 overflow-y-auto pb-2 px-0.5">
             ${persisted.rewards.map(r => {
               const canAfford = persisted.coins >= r.cost;
               const isEditingThis = appState.shopEditMode && appState.editingRewardId === r.id;
@@ -1678,7 +1727,7 @@
                     </div>
                     <div>
                       <div class="font-black text-base sm:text-lg text-zinc-950 leading-snug">${r.title}</div>
-                      <div class="text-amber-700 font-black text-sm mt-0.5 tabular-nums">${r.cost} 🪙</div>
+                      <div class="font-black text-sm mt-0.5 tabular-nums ${r.cost === 0 ? 'text-emerald-700' : 'text-amber-700'}">${r.cost === 0 ? t('freeLabel') : `${r.cost} 🪙`}</div>
                     </div>
                   </div>
 
@@ -1705,11 +1754,11 @@
       const greenPct = total > 0 ? Math.round((persisted.stats.greenCount / total) * 100) : 0;
 
       return `
-        <div class="flex-1 flex flex-col justify-between">
+        <div class="flex-1 min-h-0 flex flex-col justify-between">
           ${renderTopBar({ showHome: true, showCoins: true, centerText: t('settingsTitle') })}
 
-          <main class="flex-1 space-y-5 overflow-y-auto pb-8 px-0.5">
-            <section class="brutal-card p-5">
+          <main class="flex-1 min-h-0 space-y-3.5 overflow-y-auto pb-4 px-0.5">
+            <section class="brutal-card p-4">
               <h3 class="font-black text-lg text-zinc-950 mb-3">${t('progressTracker')}</h3>
               <div class="grid grid-cols-3 gap-2.5 text-center">
                 <div class="bg-[#FFFBF2] border-[2.5px] border-zinc-900 rounded-2xl p-3">
