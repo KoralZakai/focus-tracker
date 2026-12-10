@@ -3,85 +3,171 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#FFFBF2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Focus Tracker" />
-  <title>Focus Tracker</title>
+  <title>Focus Tracker — Arcade Studio</title>
 
-  <!-- App Icon (SVG Favicon & Apple Touch Icon) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%23020617'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='115' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='165' fill='none' stroke='%2322c55e' stroke-width='34'/%3E%3Ccircle cx='256' cy='256' r='95' fill='none' stroke='%23facc15' stroke-width='20' stroke-dasharray='45 25'/%3E%3Cpath d='M275 145 L205 265 H262 L240 370 L320 245 H260 Z' fill='%2322c55e'/%3E%3C/svg%3E" />
+  <!-- Custom Tactile Arcade SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect x='24' y='24' width='464' height='464' rx='110' fill='%23FF6B35' stroke='%2318181B' stroke-width='28'/%3E%3Ccircle cx='256' cy='256' r='155' fill='%23FFFBF2' stroke='%2318181B' stroke-width='24'/%3E%3Cpath d='M275 135 L195 268 H262 L238 380 L328 242 H260 Z' fill='%2310B981' stroke='%2318181B' stroke-width='16' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
   <link id="web-manifest" rel="manifest" href="" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@500;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-paper: #FFFBF2;
+      --ink: #18181B;
+      --coral: #FF6B35;
+      --mint: #10B981;
+      --sun: #FACC15;
+      --sky: #38BDF8;
+      --grape: #A855F7;
+      --crimson: #EF4444;
+    }
+
     * {
-      font-family: 'Rubik', 'Assistant', sans-serif;
+      font-family: 'Rubik', sans-serif;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
+
+    .font-display {
+      font-family: 'Fredoka', 'Rubik', sans-serif;
+    }
+
     body {
-      background-color: #090d16;
-      color: #f8fafc;
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(#18181B18 1.5px, transparent 1.5px),
+        radial-gradient(#FF6B3514 1.5px, #FFFBF2 1.5px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: var(--ink);
       overflow-x: hidden;
     }
+
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    @keyframes urgentPulse {
+
+    /* Tactile Neo-Brutalist Cards & Buttons */
+    .brutal-card {
+      background: #FFFFFF;
+      border: 3.5px solid #18181B;
+      box-shadow: 6px 6px 0px #18181B;
+      border-radius: 1.75rem;
+    }
+
+    .brutal-card-sm {
+      background: #FFFFFF;
+      border: 3px solid #18181B;
+      box-shadow: 4px 4px 0px #18181B;
+      border-radius: 1.25rem;
+    }
+
+    .brutal-btn {
+      border: 3.5px solid #18181B;
+      box-shadow: 5px 5px 0px #18181B;
+      transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.08s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .brutal-btn:active {
+      transform: translate(4px, 4px);
+      box-shadow: 1px 1px 0px #18181B;
+    }
+
+    .brutal-btn-sm {
+      border: 3px solid #18181B;
+      box-shadow: 3.5px 3.5px 0px #18181B;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .brutal-btn-sm:active {
+      transform: translate(3px, 3px);
+      box-shadow: 0.5px 0.5px 0px #18181B;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].brutal-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      background: #FEF3C7;
+      border: 3px solid #18181B;
+      border-radius: 999px;
+      box-shadow: 3px 3px 0px #18181B;
+    }
+    input[type="range"].brutal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #FF6B35;
+      border: 3.5px solid #18181B;
+      box-shadow: 2px 2px 0px #18181B;
+      cursor: pointer;
+    }
+
+    @keyframes urgentShake {
       0%, 100% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55), inset 0 0 40px rgba(239, 68, 68, 0.25);
-        border-color: #ef4444;
+        transform: rotate(0deg) scale(1);
+        box-shadow: 7px 7px 0px #18181B;
       }
-      50% {
-        box-shadow: 0 0 35px 8px rgba(239, 68, 68, 0.75), inset 0 0 70px rgba(239, 68, 68, 0.45);
-        border-color: #fca5a5;
+      25% {
+        transform: rotate(-1.2deg) scale(1.015);
+        box-shadow: 9px 9px 0px #EF4444;
+      }
+      75% {
+        transform: rotate(1.2deg) scale(1.015);
+        box-shadow: 9px 9px 0px #EF4444;
       }
     }
     .urgent-pulse {
-      animation: urgentPulse 1.1s infinite ease-in-out;
+      animation: urgentShake 0.65s infinite ease-in-out;
     }
-    @keyframes greenGlow {
-      0%, 100% {
-        box-shadow: 0 0 25px rgba(34, 197, 94, 0.22);
-      }
-      50% {
-        box-shadow: 0 0 45px rgba(34, 197, 94, 0.42);
-      }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
     }
-    .green-glow {
-      animation: greenGlow 2s infinite ease-in-out;
+    .float-badge {
+      animation: floatSlow 3.2s infinite ease-in-out;
     }
+
     @keyframes bouncePop {
-      0% { transform: scale(0.5); opacity: 0; }
-      65% { transform: scale(1.12); opacity: 1; }
+      0% { transform: scale(0.65); opacity: 0; }
+      65% { transform: scale(1.06); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop {
-      animation: bouncePop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: bouncePop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
     .confetti-piece {
       position: fixed;
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
+      width: 12px;
+      height: 12px;
+      border: 2px solid #18181B;
+      border-radius: 4px;
       pointer-events: none;
       z-index: 100;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between bg-slate-950 text-slate-50 selection:bg-emerald-500 selection:text-slate-950">
+<body class="min-h-screen flex flex-col justify-between text-zinc-900 selection:bg-amber-300 selection:text-zinc-950">
 
   <div id="app" class="w-full max-w-md mx-auto min-h-screen flex flex-col p-4 sm:p-6 relative"></div>
 
   <div id="modal-container"></div>
 
   <script>
-    // --- Dynamic App Icon & PWA Manifest Generator ---
+    // --- Dynamic App Icon & PWA Manifest Generator (Tactile Arcade Edition) ---
     (function setupAppIconAndManifest() {
       try {
         const canvas = document.createElement('canvas');
@@ -89,42 +175,39 @@
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
 
-        // Background rounded square
-        const grad = ctx.createLinearGradient(0, 0, 512, 512);
-        grad.addColorStop(0, '#0f172a');
-        grad.addColorStop(1, '#020617');
-        ctx.fillStyle = grad;
+        // Coral arcade background with bold ink border
+        ctx.fillStyle = '#FF6B35';
         ctx.beginPath();
-        ctx.roundRect(0, 0, 512, 512, 115);
+        ctx.roundRect(16, 16, 480, 480, 115);
         ctx.fill();
+        ctx.lineWidth = 26;
+        ctx.strokeStyle = '#18181B';
+        ctx.stroke();
 
-        // Outer green focus ring
-        ctx.strokeStyle = '#22c55e';
-        ctx.lineWidth = 34;
+        // Warm cream dial
+        ctx.fillStyle = '#FFFBF2';
         ctx.beginPath();
         ctx.arc(256, 256, 165, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 22;
+        ctx.strokeStyle = '#18181B';
         ctx.stroke();
 
-        // Inner amber dashed ring
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 18;
-        ctx.setLineDash([45, 25]);
+        // Mint lightning bolt with dark ink outline
+        ctx.fillStyle = '#10B981';
         ctx.beginPath();
-        ctx.arc(256, 256, 100, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Lightning bolt icon in center
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.moveTo(278, 145);
-        ctx.lineTo(202, 268);
+        ctx.moveTo(278, 135);
+        ctx.lineTo(196, 268);
         ctx.lineTo(262, 268);
-        ctx.lineTo(238, 372);
-        ctx.lineTo(322, 244);
-        ctx.lineTo(260, 244);
+        ctx.lineTo(238, 378);
+        ctx.lineTo(326, 240);
+        ctx.lineTo(260, 240);
         ctx.closePath();
         ctx.fill();
+        ctx.lineWidth = 14;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#18181B';
+        ctx.stroke();
 
         const pngDataUrl = canvas.toDataURL('image/png');
         const appleIconEl = document.getElementById('apple-touch-icon');
@@ -133,11 +216,11 @@
         const manifestObj = {
           name: 'Focus Tracker',
           short_name: 'Focus',
-          description: 'ADHD Focus Timer & Rewards App',
+          description: 'Tactile ADHD Focus Timer & Rewards Studio',
           start_url: window.location.href,
           display: 'standalone',
-          background_color: '#090d16',
-          theme_color: '#090d16',
+          background_color: '#FFFBF2',
+          theme_color: '#FF6B35',
           icons: [
             {
               src: pngDataUrl,
@@ -164,12 +247,17 @@
         giftShop: 'חנות המתנות',
         giftShopSub: 'החלף מטבעות בזמן איכות ופרסים',
         shareBtn: 'שלח לתלמיד / התקן כאפליקציה 📲',
-        howManyExercises: 'כמה משימות יש לך עכשיו?',
+        whatTaskType: 'במה מתמקדים עכשיו?',
+        taskTypeHomework: 'שיעורי בית 📚',
+        taskTypeReading: 'קריאה 📖',
+        taskTypePractice: 'תרגול / למידה ✍️',
+        taskTypeCustomPlaceholder: 'או כתוב משימה משלך (למשל: סידור חדר)...',
+        howManyExercises: (label) => `כמה חלקים / שלבים יש ב${label}?`,
         continueBtn: 'המשך',
-        exerciseXofY: (x, y) => `משימה ${x} מתוך ${y}`,
-        exerciseXslashY: (x, y) => `משימה ${x} / ${y}`,
-        howLongExercise: 'כמה זמן תיקח המשימה?',
-        max30Mins: 'עד 120 דקות למשימה',
+        exerciseXofY: (x, y, label) => `${label} • שלב ${x} מתוך ${y}`,
+        exerciseXslashY: (x, y, label) => `${label} • ${x} / ${y}`,
+        howLongExercise: (label) => `כמה זמן ייקח השלב ב${label}?`,
+        max30Mins: 'מקסימום 30 דקות לשלב',
         minutesLabel: 'דקות',
         minShort: 'דק׳',
         letsStart: 'יאללה, התחל! 🚀',
@@ -181,35 +269,22 @@
         overtimeTitle: 'סיימת! בפעם הבאה נספיק בזמן',
         savedTimeMsg: (d) => `חסכת ${d} מהזמן שהגדרת!`,
         overtimeMsg: (d) => `חרגת ב-${d}`,
-        earnedThisExercise: 'הרווחת במשימה הזו',
+        earnedThisExercise: 'הרווחת בשלב זה',
         toSessionSummary: 'לסיכום הסשן 🏁',
         toShortBreak: 'להפסקה קצרה ☕',
-        breakBeforeExercise: (n) => `הפסקה לפני משימה ${n}`,
+        breakBeforeExercise: (n, label) => `הפסקה לפני שלב ${n} (${label})`,
         breakTimeTitle: 'זמן הפסקה! 🔋',
-        breakOverBadge: '⏰ ההפסקה נגמרה — חוזרים למשימה!',
-        backToTaskBtn: 'חוזרים למשימה! 💪',
         howManyBreakMins: 'כמה דקות הפסקה בא לך?',
-        taskNameQuestion: 'מה המשימה?',
-        taskNamePlaceholder: 'למשל: קריאת ספר, 5 תרגילים בחשבון',
-        freeLabel: 'חינם',
-        freeRedeemBtn: 'קח! 🤗',
-        freeHugNote: 'חיבוק הוא תמיד חינם — עצם הניסיון מספיק 🤗',
-        breakMinutesLabel: 'כמה דקות הפסקה?',
-        startBreakBtn: (m) => `התחל הפסקה (${m} דק׳) ▶️`,
-        breakTimesSettingsTitle: '⏱️ זמני הפסקה מהירים',
-        addBreakMinutesPlaceholder: 'דקות (למשל 7)',
-        breakMinutesAddedToast: 'זמן הפסקה נוסף!',
-        minOneBreakTimeToast: 'חייב להישאר לפחות זמן הפסקה אחד',
         oneMinute: '1 דקה',
         xMinutes: (m) => `${m} דקות`,
         breakRemaining: 'זמן הפסקה שנותר',
         randomBreakTaskBadge: '🎲 משימת הפסקה מוגרלת',
         rollAnotherTask: 'הגרל משימה אחרת 🎲',
-        skipBreakNext: 'דלג על הפסקה / למשימה הבאה',
+        skipBreakNext: 'דלג על הפסקה / לשלב הבא',
         sessionSummaryTitle: 'סיכום סשן 🎯',
         earnedInSession: 'צברת בסשן:',
-        finishedOnTimeCount: (g, t) => `סיימת בזמן ${g} מתוך ${t} משימות`,
-        exerciseNum: (n) => `משימה ${n}`,
+        finishedOnTimeCount: (g, t) => `סיימת בזמן ${g} מתוך ${t} שלבים`,
+        exerciseNum: (n, label) => `${label} — שלב ${n}`,
         finishedOnTimeDetail: (d) => `נגמר בזמן! (נשארו ${d})`,
         overtimeDetail: (d) => `חריגה של ${d}`,
         homeBtn: 'מסך הבית 🏠',
@@ -218,7 +293,7 @@
         editShop: 'עריכת חנות ✏️',
         addNewGiftHeader: '+ הוספת מתנה חדשה לחנות',
         giftNamePlaceholder: 'שם המתנה (למשל: פיצה)',
-        giftCostPlaceholder: 'מחיר במטבעות (0 = חינם)',
+        giftCostPlaceholder: 'מחיר במטבעות',
         addBtn: 'הוסף',
         saveBtn: 'שמור',
         redeemBtn: 'מימוש!',
@@ -236,7 +311,7 @@
         onTimeGreen: 'בזמן (ירוק)',
         successRate: 'אחוז הצלחה',
         soundsTitle: '🔊 צלילים והתראות',
-        soundsSub: 'צליל, רטט והתראה כשהזמן נגמר',
+        soundsSub: 'צליל ניצחון והתראה כשהזמן נגמר',
         activeLabel: 'פעיל',
         mutedLabel: 'מושתק',
         editShopSettingsTitle: '🎁 עריכת חנות המתנות',
@@ -279,12 +354,17 @@
         giftShop: 'Reward Shop',
         giftShopSub: 'Trade coins for quality time & prizes',
         shareBtn: 'Send to Student / Install App 📲',
-        howManyExercises: 'How many tasks do you have now?',
+        whatTaskType: 'What are we focusing on?',
+        taskTypeHomework: 'Homework 📚',
+        taskTypeReading: 'Reading 📖',
+        taskTypePractice: 'Practice / Study ✍️',
+        taskTypeCustomPlaceholder: 'Or type custom task (e.g., Tidy room)...',
+        howManyExercises: (label) => `How many parts / steps in ${label}?`,
         continueBtn: 'Continue',
-        exerciseXofY: (x, y) => `Task ${x} of ${y}`,
-        exerciseXslashY: (x, y) => `Task ${x} / ${y}`,
-        howLongExercise: 'How long will this task take?',
-        max30Mins: 'Up to 120 minutes per task',
+        exerciseXofY: (x, y, label) => `${label} • Step ${x} of ${y}`,
+        exerciseXslashY: (x, y, label) => `${label} • ${x} / ${y}`,
+        howLongExercise: (label) => `How long for this step of ${label}?`,
+        max30Mins: 'Maximum 30 minutes per step',
         minutesLabel: 'Minutes',
         minShort: 'min',
         letsStart: "Let's Go! 🚀",
@@ -296,35 +376,22 @@
         overtimeTitle: 'Done! Next time we beat the clock',
         savedTimeMsg: (d) => `You saved ${d} from your goal!`,
         overtimeMsg: (d) => `Went over by ${d}`,
-        earnedThisExercise: 'Earned in this task',
+        earnedThisExercise: 'Earned in this step',
         toSessionSummary: 'Session Summary 🏁',
         toShortBreak: 'Short Break ☕',
-        breakBeforeExercise: (n) => `Break before Task ${n}`,
+        breakBeforeExercise: (n, label) => `Break before Step ${n} (${label})`,
         breakTimeTitle: 'Break Time! 🔋',
-        breakOverBadge: '⏰ Break is over — back to the task!',
-        backToTaskBtn: 'Back to the task! 💪',
         howManyBreakMins: 'How many minutes of break?',
-        taskNameQuestion: 'What is the task?',
-        taskNamePlaceholder: 'e.g. Read a book, 5 math problems',
-        freeLabel: 'Free',
-        freeRedeemBtn: 'Take it! 🤗',
-        freeHugNote: 'A hug is always free — trying is enough 🤗',
-        breakMinutesLabel: 'How many break minutes?',
-        startBreakBtn: (m) => `Start break (${m} min) ▶️`,
-        breakTimesSettingsTitle: '⏱️ Quick Break Lengths',
-        addBreakMinutesPlaceholder: 'Minutes (e.g. 7)',
-        breakMinutesAddedToast: 'Break length added!',
-        minOneBreakTimeToast: 'At least one break length must remain',
         oneMinute: '1 Minute',
         xMinutes: (m) => `${m} Minutes`,
         breakRemaining: 'Break time remaining',
         randomBreakTaskBadge: '🎲 Random Break Activity',
         rollAnotherTask: 'Roll Another Activity 🎲',
-        skipBreakNext: 'Skip Break / Next Task',
+        skipBreakNext: 'Skip Break / Next Step',
         sessionSummaryTitle: 'Session Summary 🎯',
         earnedInSession: 'Earned in session:',
-        finishedOnTimeCount: (g, t) => `Finished on time: ${g} of ${t} tasks`,
-        exerciseNum: (n) => `Task ${n}`,
+        finishedOnTimeCount: (g, t) => `Finished on time: ${g} of ${t} steps`,
+        exerciseNum: (n, label) => `${label} — Step ${n}`,
         finishedOnTimeDetail: (d) => `Finished on time! (${d} left)`,
         overtimeDetail: (d) => `Overtime by ${d}`,
         homeBtn: 'Home 🏠',
@@ -333,7 +400,7 @@
         editShop: 'Edit Shop ✏️',
         addNewGiftHeader: '+ Add New Reward to Shop',
         giftNamePlaceholder: 'Reward name (e.g., Pizza)',
-        giftCostPlaceholder: 'Cost in coins (0 = free)',
+        giftCostPlaceholder: 'Cost in coins',
         addBtn: 'Add',
         saveBtn: 'Save',
         redeemBtn: 'Redeem!',
@@ -347,11 +414,11 @@
         soFunBtn: 'Woohoo! 🎉',
         settingsTitle: 'Settings & Stats ⚙️',
         progressTracker: '📊 Progress Tracker',
-        totalExercises: 'Total Tasks',
+        totalExercises: 'Total Steps',
         onTimeGreen: 'On Time (Green)',
         successRate: 'Success Rate',
         soundsTitle: '🔊 Sounds & Alerts',
-        soundsSub: 'Chime, vibration & time-up alert',
+        soundsSub: 'Victory chime & time-up alert',
         activeLabel: 'On',
         mutedLabel: 'Muted',
         editShopSettingsTitle: '🎁 Edit Reward Shop',
@@ -389,7 +456,7 @@
 
     const DEFAULT_REWARDS_BY_LANG = {
       he: [
-        { id: 'r1', emoji: '🤗', title: 'חיבוק ענק מאמא/אבא', cost: 0 },
+        { id: 'r1', emoji: '🤗', title: 'חיבוק ענק מאמא/אבא', cost: 50 },
         { id: 'r2', emoji: '😘', title: 'נשיקה + כיף מיוחד', cost: 50 },
         { id: 'r3', emoji: '🍦', title: 'לצאת לאכול גלידה ביחד', cost: 100 },
         { id: 'r4', emoji: '🎨', title: 'זמן יצירה / לצייר ביחד 20 דק׳', cost: 120 },
@@ -399,7 +466,7 @@
         { id: 'r8', emoji: '🍕', title: 'לבחור מה אוכלים לארוחת ערב', cost: 250 }
       ],
       en: [
-        { id: 'r1', emoji: '🤗', title: 'Giant Hug from Mom / Dad', cost: 0 },
+        { id: 'r1', emoji: '🤗', title: 'Giant Hug from Mom / Dad', cost: 50 },
         { id: 'r2', emoji: '🙌', title: 'Special High-Five & Cheer', cost: 50 },
         { id: 'r3', emoji: '🍦', title: 'Go Out for Ice Cream Together', cost: 100 },
         { id: 'r4', emoji: '🎨', title: '20 Mins Art / Drawing Together', cost: 120 },
@@ -437,13 +504,6 @@
       ]
     };
 
-    const DEFAULT_TASK_PRESETS_BY_LANG = {
-      he: ['📚 קריאת ספר', '➗ תרגילים בחשבון', '✏️ שיעורי בית', '📝 כתיבה / סיכום', '🗣️ שינון ולמידה'],
-      en: ['📚 Read a book', '➗ Math problems', '✏️ Homework', '📝 Writing / summary', '🗣️ Memorize & study']
-    };
-
-    const DEFAULT_BREAK_PRESETS = [1, 2, 5, 10];
-
     const CELEBRATION_EMOJIS = ['🔥', '🚀', '⚡', '🏆', '🎯', '🌟', '💥'];
     const STORAGE_KEY = 'focus_tracker_adhd_v2';
 
@@ -457,7 +517,6 @@
             coins: typeof saved.coins === 'number' ? saved.coins : 0,
             rewards: Array.isArray(saved.rewards) && saved.rewards.length ? saved.rewards : [...DEFAULT_REWARDS_BY_LANG[lang]],
             breakTasks: Array.isArray(saved.breakTasks) && saved.breakTasks.length ? saved.breakTasks : [...DEFAULT_BREAK_TASKS_BY_LANG[lang]],
-            breakPresets: Array.isArray(saved.breakPresets) && saved.breakPresets.length ? saved.breakPresets : [...DEFAULT_BREAK_PRESETS],
             customRewardsEdited: !!saved.customRewardsEdited,
             customBreakTasksEdited: !!saved.customBreakTasksEdited,
             soundEnabled: typeof saved.soundEnabled === 'boolean' ? saved.soundEnabled : true,
@@ -470,7 +529,6 @@
         coins: 0,
         rewards: [...DEFAULT_REWARDS_BY_LANG.he],
         breakTasks: [...DEFAULT_BREAK_TASKS_BY_LANG.he],
-        breakPresets: [...DEFAULT_BREAK_PRESETS],
         customRewardsEdited: false,
         customBreakTasksEdited: false,
         soundEnabled: true,
@@ -479,21 +537,6 @@
     }
 
     let persisted = loadState();
-
-    // A hug is always free: force the built-in hug reward to 0 coins, also for saved data.
-    (function migrateFreeHug() {
-      let changed = false;
-      (persisted.rewards || []).forEach(r => {
-        if (r.id === 'r1' && r.cost !== 0) { r.cost = 0; changed = true; }
-      });
-      if (changed) saveState();
-    })();
-
-    function esc(str) {
-      return String(str == null ? '' : str)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
 
     function t(key, ...args) {
       const dict = I18N[persisted.lang] || I18N.he;
@@ -536,10 +579,11 @@
 
     let appState = {
       screen: 'home',
+      taskLabel: '',
+      customTaskText: '',
       totalExercises: 3,
       currentExerciseIndex: 1,
       selectedMinutes: 5,
-      currentTaskName: '',
       totalSecondsAllocated: 300,
       remainingSeconds: 300,
       timerInterval: null,
@@ -549,7 +593,6 @@
       breakMinutes: 2,
       breakRemainingSeconds: 0,
       breakStarted: false,
-      breakEnded: false,
       currentBreakTask: '',
       shopEditMode: false,
       editingRewardId: null
@@ -593,15 +636,6 @@
         this.playTone(440, 'sawtooth', 0.22, 0, 0.2);
         this.playTone(349.23, 'sawtooth', 0.35, 0.22, 0.22);
       },
-      playBreakOver() {
-        // A warm rising call-back chime, repeated so it is hard to miss.
-        this.playTone(587.33, 'triangle', 0.2, 0, 0.26);
-        this.playTone(880, 'triangle', 0.2, 0.18, 0.28);
-        this.playTone(1174.66, 'sine', 0.45, 0.36, 0.3);
-        this.playTone(587.33, 'triangle', 0.2, 0.9, 0.26);
-        this.playTone(880, 'triangle', 0.2, 1.08, 0.28);
-        this.playTone(1174.66, 'sine', 0.5, 1.26, 0.3);
-      },
       playCoin() {
         this.playTone(987.77, 'sine', 0.12, 0, 0.2);
         this.playTone(1318.51, 'sine', 0.35, 0.09, 0.24);
@@ -610,15 +644,6 @@
         this.playTone(600, 'sine', 0.06, 0, 0.08);
       }
     };
-
-    // Vibration follows the same on/off switch as the sounds.
-    // Supported on Android browsers; iOS Safari ignores it, so it is a bonus, not a requirement.
-    function vibrate(pattern) {
-      if (!persisted.soundEnabled) return;
-      try {
-        if (navigator.vibrate) navigator.vibrate(pattern);
-      } catch (e) {}
-    }
 
     function clearTimers() {
       if (appState.timerInterval) {
@@ -670,9 +695,9 @@
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('modal-container');
-      const bg = type === 'error' ? 'bg-red-600' : 'bg-emerald-600';
+      const bg = type === 'error' ? 'bg-rose-500 text-white' : 'bg-emerald-400 text-zinc-950';
       const toast = document.createElement('div');
-      toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 ${bg} text-white font-bold px-6 py-3 rounded-2xl shadow-2xl z-50 animate-pop text-center min-w-[240px] max-w-[90vw]`;
+      toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 ${bg} brutal-card-sm font-black px-6 py-3.5 z-50 animate-pop text-center min-w-[240px] max-w-[90vw]`;
       toast.textContent = message;
       container.appendChild(toast);
       setTimeout(() => {
@@ -685,14 +710,14 @@
     function showConfirmModal(title, message, onConfirm) {
       const container = document.getElementById('modal-container');
       const modal = document.createElement('div');
-      modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50';
+      modal.className = 'fixed inset-0 bg-zinc-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50';
       modal.innerHTML = `
-        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 max-w-sm w-full text-center animate-pop shadow-2xl">
-          <h3 class="text-2xl font-black text-white mb-2">${title}</h3>
-          <p class="text-slate-300 text-base mb-6">${message}</p>
+        <div class="brutal-card bg-[#FFFBF2] p-6 max-w-sm w-full text-center animate-pop">
+          <h3 class="text-2xl font-black text-zinc-900 mb-2">${title}</h3>
+          <p class="text-zinc-700 font-bold text-base mb-6">${message}</p>
           <div class="flex gap-3">
-            <button id="modal-cancel" class="flex-1 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-lg">${t('cancelBtn')}</button>
-            <button id="modal-ok" class="flex-1 py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 font-black text-white text-lg">${t('confirmBtn')}</button>
+            <button id="modal-cancel" class="flex-1 py-3.5 rounded-2xl bg-white brutal-btn-sm font-black text-zinc-900 text-lg">${t('cancelBtn')}</button>
+            <button id="modal-ok" class="flex-1 py-3.5 rounded-2xl bg-rose-500 brutal-btn-sm font-black text-white text-lg">${t('confirmBtn')}</button>
           </div>
         </div>
       `;
@@ -740,45 +765,45 @@
       const currentUrl = window.location.href;
       const container = document.getElementById('modal-container');
       const modal = document.createElement('div');
-      modal.className = 'fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto';
+      modal.className = 'fixed inset-0 bg-zinc-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto';
       modal.innerHTML = `
-        <div class="bg-slate-900 border-2 border-emerald-500/50 rounded-3xl p-6 max-w-md w-full animate-pop shadow-2xl my-auto">
+        <div class="brutal-card bg-[#FFFBF2] p-6 max-w-md w-full animate-pop my-auto">
           <div class="flex items-center justify-between mb-4">
             <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-2xl bg-slate-950 border border-emerald-500/40 flex items-center justify-center text-2xl shadow">⚡</div>
-              <h3 class="text-xl font-black text-white leading-tight">${t('shareModalTitle')}</h3>
+              <div class="w-12 h-12 rounded-2xl bg-[#FF6B35] border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181B] flex items-center justify-center text-2xl">⚡</div>
+              <h3 class="text-xl font-black text-zinc-900 leading-tight">${t('shareModalTitle')}</h3>
             </div>
-            <button id="close-share-top" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-black">✕</button>
+            <button id="close-share-top" class="w-10 h-10 rounded-xl bg-white brutal-btn-sm text-zinc-900 font-black">✕</button>
           </div>
 
-          <p class="text-slate-300 text-sm font-medium mb-4 leading-relaxed">
+          <p class="text-zinc-700 text-sm font-bold mb-4 leading-relaxed">
             ${t('shareModalDesc')}
           </p>
 
-          <div class="space-y-2.5 mb-5">
-            <button id="download-app-html" class="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+          <div class="space-y-3 mb-5">
+            <button id="download-app-html" class="w-full py-3.5 px-4 rounded-2xl bg-amber-300 brutal-btn text-zinc-950 font-black text-base">
               ${t('downloadHtmlBtn')}
             </button>
-            <button id="copy-app-link" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+            <button id="copy-app-link" class="w-full py-3.5 px-4 rounded-2xl bg-sky-300 brutal-btn text-zinc-950 font-black text-base">
               ${t('copyLinkBtn')}
             </button>
-            <button id="whatsapp-share-btn" class="w-full py-3.5 px-4 rounded-2xl bg-[#25D366] hover:brightness-105 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+            <button id="whatsapp-share-btn" class="w-full py-3.5 px-4 rounded-2xl bg-[#34D399] brutal-btn text-zinc-950 font-black text-base">
               ${t('whatsappShareBtn')}
             </button>
           </div>
 
-          <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3 text-sm">
+          <div class="bg-white border-[3px] border-zinc-900 rounded-2xl p-4 space-y-3 text-sm shadow-[4px_4px_0px_#18181B]">
             <div>
-              <div class="font-black text-sky-400 mb-0.5">${t('iphoneGuideTitle')}</div>
-              <div class="text-slate-300 text-xs leading-relaxed">${t('iphoneGuideSteps')}</div>
+              <div class="font-black text-sky-700 mb-0.5">${t('iphoneGuideTitle')}</div>
+              <div class="text-zinc-700 font-semibold text-xs leading-relaxed">${t('iphoneGuideSteps')}</div>
             </div>
-            <div class="border-t border-slate-800 pt-2.5">
-              <div class="font-black text-emerald-400 mb-0.5">${t('androidGuideTitle')}</div>
-              <div class="text-slate-300 text-xs leading-relaxed">${t('androidGuideSteps')}</div>
+            <div class="border-t-2 border-dashed border-zinc-300 pt-2.5">
+              <div class="font-black text-emerald-700 mb-0.5">${t('androidGuideTitle')}</div>
+              <div class="text-zinc-700 font-semibold text-xs leading-relaxed">${t('androidGuideSteps')}</div>
             </div>
           </div>
 
-          <button id="close-share-bottom" class="w-full mt-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">
+          <button id="close-share-bottom" class="w-full mt-4 py-3 rounded-2xl bg-zinc-900 text-white font-black text-sm">
             ${t('closeBtn')}
           </button>
         </div>
@@ -818,11 +843,29 @@
 
     function startNewSession() {
       AudioFX.playTap();
+      appState.taskLabel = t('taskTypeHomework');
+      appState.customTaskText = '';
       appState.totalExercises = 3;
       appState.currentExerciseIndex = 1;
       appState.sessionResults = [];
       appState.screen = 'setup_count';
       render();
+    }
+
+    function selectPresetTask(label) {
+      AudioFX.playTap();
+      appState.taskLabel = label;
+      appState.customTaskText = '';
+      render();
+    }
+
+    function updateCustomTaskInput(val) {
+      appState.customTaskText = val;
+      if (val.trim().length > 0) {
+        appState.taskLabel = `🎯 ${val.trim()}`;
+      } else {
+        appState.taskLabel = t('taskTypeHomework');
+      }
     }
 
     function setExerciseCount(count) {
@@ -836,31 +879,13 @@
       appState.currentExerciseIndex = 1;
       appState.sessionResults = [];
       appState.selectedMinutes = 5;
-      appState.currentTaskName = '';
       appState.screen = 'setup_time';
-      render();
-    }
-
-    function setTaskName(val) {
-      appState.currentTaskName = val;
-    }
-
-    function setTaskNameFromPreset(idx) {
-      AudioFX.playTap();
-      const list = DEFAULT_TASK_PRESETS_BY_LANG[persisted.lang] || DEFAULT_TASK_PRESETS_BY_LANG.he;
-      appState.currentTaskName = list[idx] || '';
-      render();
-    }
-
-    function setBreakMinutes(mins) {
-      AudioFX.playTap();
-      appState.breakMinutes = Math.max(1, Math.min(60, mins));
       render();
     }
 
     function setExerciseMinutes(mins) {
       AudioFX.playTap();
-      appState.selectedMinutes = Math.max(1, Math.min(120, mins));
+      appState.selectedMinutes = Math.max(1, Math.min(30, mins));
       render();
     }
 
@@ -880,7 +905,6 @@
         if (appState.remainingSeconds === 0 && !appState.alertPlayed) {
           appState.alertPlayed = true;
           AudioFX.playAlertZero();
-          vibrate([300, 120, 300]);
         }
         updateTimerDOM();
       }, 1000);
@@ -900,30 +924,30 @@
       clockEl.textContent = formatTime(rem);
 
       if (isNegative) {
-        clockEl.className = 'text-7xl sm:text-8xl font-black tracking-tight tabular-nums text-red-500 transition-colors';
-        cardEl.className = 'w-full rounded-3xl border-4 border-red-500 bg-red-950/30 p-6 sm:p-8 flex flex-col items-center justify-center relative urgent-pulse transition-all';
+        clockEl.className = 'font-display text-7xl sm:text-8xl font-bold tracking-tight tabular-nums text-rose-600 transition-colors';
+        cardEl.className = 'w-full brutal-card bg-rose-100 p-6 sm:p-8 flex flex-col items-center justify-center relative urgent-pulse transition-all';
         if (statusBadgeEl) {
-          statusBadgeEl.className = 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-red-500/20 text-red-400 border border-red-500/40';
+          statusBadgeEl.className = 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-rose-500 text-white border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B]';
           statusBadgeEl.textContent = t('overtimeWarning');
         }
         if (ringEl) {
-          ringEl.setAttribute('stroke', '#ef4444');
+          ringEl.setAttribute('stroke', '#EF4444');
           ringEl.setAttribute('stroke-dashoffset', '0');
         }
       } else {
         const ratio = rem / total;
         const isLow = ratio <= 0.2;
-        clockEl.className = `text-7xl sm:text-8xl font-black tracking-tight tabular-nums ${isLow ? 'text-amber-400' : 'text-emerald-400'} transition-colors`;
+        clockEl.className = `font-display text-7xl sm:text-8xl font-bold tracking-tight tabular-nums ${isLow ? 'text-amber-600' : 'text-zinc-900'} transition-colors`;
         if (statusBadgeEl) {
           statusBadgeEl.className = isLow
-            ? 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-amber-500/20 text-amber-300 border border-amber-500/40'
-            : 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+            ? 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-amber-300 text-zinc-950 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B]'
+            : 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-emerald-300 text-zinc-950 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B]';
           statusBadgeEl.textContent = isLow ? t('lastPushWarning') : t('fullFocusStatus');
         }
         if (ringEl) {
-          const circumference = 2 * Math.PI * 116;
+          const circumference = 2 * Math.PI * 114;
           const offset = circumference * (1 - ratio);
-          ringEl.setAttribute('stroke', isLow ? '#fbbf24' : '#22c55e');
+          ringEl.setAttribute('stroke', isLow ? '#F59E0B' : '#10B981');
           ringEl.setAttribute('stroke-dashoffset', String(offset));
         }
       }
@@ -956,7 +980,6 @@
 
       const resultObj = {
         index: appState.currentExerciseIndex,
-        taskName: appState.currentTaskName,
         allocatedSeconds: total,
         remainingSeconds: rem,
         actualSeconds: total - rem,
@@ -978,7 +1001,6 @@
         render();
       } else {
         appState.breakStarted = false;
-        appState.breakEnded = false;
         appState.breakMinutes = 2;
         pickRandomBreakTask(false);
         appState.screen = 'break';
@@ -1004,7 +1026,6 @@
       appState.breakMinutes = mins;
       appState.breakRemainingSeconds = mins * 60;
       appState.breakStarted = true;
-      appState.breakEnded = false;
       if (!appState.currentBreakTask) pickRandomBreakTask(false);
       render();
 
@@ -1012,16 +1033,15 @@
         appState.breakRemainingSeconds -= 1;
         if (appState.breakRemainingSeconds <= 0) {
           clearTimers();
+          AudioFX.playAlertZero();
           appState.breakRemainingSeconds = 0;
-          appState.breakEnded = true;
-          AudioFX.playBreakOver();
-          vibrate([250, 120, 250, 120, 450]);
-          render();
-          return;
         }
         const el = document.getElementById('break-clock');
         if (el) {
           el.textContent = formatTime(appState.breakRemainingSeconds);
+          if (appState.breakRemainingSeconds === 0) {
+            el.classList.add('text-amber-400');
+          }
         }
       }, 1000);
     }
@@ -1031,7 +1051,6 @@
       clearTimers();
       appState.currentExerciseIndex += 1;
       appState.selectedMinutes = 5;
-      appState.currentTaskName = '';
       appState.screen = 'setup_time';
       render();
     }
@@ -1039,11 +1058,6 @@
     function redeemReward(rewardId) {
       const reward = persisted.rewards.find(r => r.id === rewardId);
       if (!reward) return;
-      // A free reward (0 coins) is always available and never deducts anything.
-      if (reward.cost === 0) {
-        celebrateReward(reward);
-        return;
-      }
       if (persisted.coins < reward.cost) {
         showToast(t('notEnoughCoinsToast'), 'error');
         return;
@@ -1054,28 +1068,24 @@
         () => {
           persisted.coins -= reward.cost;
           saveState();
-          celebrateReward(reward);
-        }
-      );
-    }
-
-    function celebrateReward(reward) {
           AudioFX.playCoin();
           triggerConfetti();
           render();
           const container = document.getElementById('modal-container');
           const celeb = document.createElement('div');
-          celeb.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50';
+          celeb.className = 'fixed inset-0 bg-zinc-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50';
           celeb.innerHTML = `
-            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400 rounded-3xl p-8 max-w-sm w-full text-center animate-pop shadow-2xl">
-              <div class="text-7xl mb-4">${reward.emoji}</div>
-              <h3 class="text-3xl font-black text-amber-400 mb-2">${t('yayRedeemed')}</h3>
-              <p class="text-xl font-bold text-white mb-6">${reward.title}</p>
-              <button id="close-celeb" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xl shadow-lg">${t('soFunBtn')}</button>
+            <div class="brutal-card bg-amber-200 p-8 max-w-sm w-full text-center animate-pop">
+              <div class="w-24 h-24 mx-auto mb-4 rounded-3xl bg-white border-[3.5px] border-zinc-900 shadow-[4px_4px_0px_#18181B] flex items-center justify-center text-6xl">${reward.emoji}</div>
+              <h3 class="text-3xl font-black text-zinc-900 mb-2">${t('yayRedeemed')}</h3>
+              <p class="text-xl font-extrabold text-zinc-800 mb-6">${reward.title}</p>
+              <button id="close-celeb" class="w-full py-4 rounded-2xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-xl">${t('soFunBtn')}</button>
             </div>
           `;
           container.appendChild(celeb);
           celeb.querySelector('#close-celeb').onclick = () => celeb.remove();
+        }
+      );
     }
 
     function toggleShopEditMode() {
@@ -1093,7 +1103,7 @@
       const title = titleInput.value.trim();
       const emoji = emojiInput.value.trim() || '🎁';
       const cost = parseInt(costInput.value, 10);
-      if (!title || isNaN(cost) || cost < 0) {
+      if (!title || isNaN(cost) || cost < 1) {
         showToast(t('fillValidGiftToast'), 'error');
         return;
       }
@@ -1122,7 +1132,7 @@
       const emoji = document.getElementById(`edit-emoji-${id}`).value.trim() || '🎁';
       const title = document.getElementById(`edit-title-${id}`).value.trim();
       const cost = parseInt(document.getElementById(`edit-cost-${id}`).value, 10);
-      if (!title || isNaN(cost) || cost < 0) {
+      if (!title || isNaN(cost) || cost < 1) {
         showToast(t('fillValidGiftToast'), 'error');
         return;
       }
@@ -1164,32 +1174,6 @@
       render();
     }
 
-    function addBreakPreset(e) {
-      e.preventDefault();
-      const input = document.getElementById('new-break-minutes');
-      const val = parseInt(input.value, 10);
-      if (isNaN(val) || val < 1 || val > 60) return;
-      if (!persisted.breakPresets.includes(val)) {
-        persisted.breakPresets.push(val);
-        persisted.breakPresets.sort((a, b) => a - b);
-        saveState();
-        showToast(t('breakMinutesAddedToast'));
-      }
-      AudioFX.playTap();
-      render();
-    }
-
-    function deleteBreakPreset(idx) {
-      AudioFX.playTap();
-      if (persisted.breakPresets.length <= 1) {
-        showToast(t('minOneBreakTimeToast'), 'error');
-        return;
-      }
-      persisted.breakPresets.splice(idx, 1);
-      saveState();
-      render();
-    }
-
     function toggleSound() {
       persisted.soundEnabled = !persisted.soundEnabled;
       saveState();
@@ -1205,7 +1189,6 @@
         persisted.lang = currentLang;
         persisted.rewards = [...DEFAULT_REWARDS_BY_LANG[currentLang]];
         persisted.breakTasks = [...DEFAULT_BREAK_TASKS_BY_LANG[currentLang]];
-        persisted.breakPresets = [...DEFAULT_BREAK_PRESETS];
         saveState();
         AudioFX.playTap();
         showToast(t('resetDoneToast'));
@@ -1215,12 +1198,12 @@
 
     function renderAppBadgeIcon() {
       return `
-        <svg class="w-12 h-12 shrink-0 drop-shadow-[0_0_12px_rgba(34,197,94,0.45)]" viewBox="0 0 120 120" fill="none">
-          <rect width="120" height="120" rx="28" fill="#0f172a" stroke="#22c55e" stroke-width="4"/>
-          <circle cx="60" cy="60" r="38" stroke="#22c55e" stroke-width="7"/>
-          <circle cx="60" cy="60" r="23" stroke="#facc15" stroke-width="4" stroke-dasharray="10 6"/>
-          <path d="M65 34L47 63H61L55 87L75 57H60L65 34Z" fill="#22c55e"/>
-        </svg>
+        <div class="w-16 h-16 rounded-2xl bg-[#FF6B35] border-[3.5px] border-zinc-900 shadow-[4px_4px_0px_#18181B] flex items-center justify-center shrink-0 float-badge">
+          <svg class="w-11 h-11" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="44" fill="#FFFBF2" stroke="#18181B" stroke-width="7"/>
+            <path d="M66 30L46 63H61L54 90L77 56H61L66 30Z" fill="#10B981" stroke="#18181B" stroke-width="5" stroke-linejoin="round"/>
+          </svg>
+        </div>
       `;
     }
 
@@ -1229,32 +1212,32 @@
         <header class="w-full flex items-center justify-between gap-2 mb-6">
           <div class="flex items-center gap-2">
             ${showHome ? `
-              <button onclick="goHome()" aria-label="Home" class="w-11 h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center text-xl active:scale-95 transition">
+              <button onclick="goHome()" aria-label="Home" class="w-11 h-11 rounded-2xl bg-white brutal-btn-sm flex items-center justify-center text-xl">
                 🏠
               </button>
             ` : ''}
             ${showSettings ? `
-              <button onclick="navigateTo('settings')" aria-label="Settings" class="w-11 h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center text-xl active:scale-95 transition">
+              <button onclick="navigateTo('settings')" aria-label="Settings" class="w-11 h-11 rounded-2xl bg-white brutal-btn-sm flex items-center justify-center text-xl">
                 ⚙️
               </button>
             ` : ''}
             ${showLangToggle ? `
-              <button onclick="toggleLanguage()" aria-label="Switch Language" class="h-11 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center justify-center font-black text-xs text-slate-200 active:scale-95 transition">
+              <button onclick="toggleLanguage()" aria-label="Switch Language" class="h-11 px-3.5 rounded-2xl bg-sky-200 brutal-btn-sm flex items-center justify-center font-black text-xs text-zinc-950">
                 ${persisted.lang === 'he' ? 'EN 🌐' : 'עב 🌐'}
               </button>
             ` : ''}
           </div>
 
           ${centerText ? `
-            <div class="px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 font-extrabold text-xs sm:text-sm text-slate-200 truncate">
+            <div class="px-3.5 py-1.5 rounded-full bg-white border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181B] font-black text-xs sm:text-sm text-zinc-900 truncate">
               ${centerText}
             </div>
           ` : ''}
 
           ${showCoins ? `
-            <button onclick="navigateTo('shop')" class="flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 px-3.5 py-2 rounded-2xl active:scale-95 transition shrink-0">
+            <button onclick="navigateTo('shop')" class="flex items-center gap-1.5 bg-amber-300 brutal-btn-sm px-3.5 py-2 rounded-2xl shrink-0">
               <span class="text-lg">🪙</span>
-              <span class="font-black text-base sm:text-lg text-amber-400 tabular-nums">${persisted.coins}</span>
+              <span class="font-display font-bold text-base sm:text-lg text-zinc-950 tabular-nums">${persisted.coins}</span>
             </button>
           ` : '<div class="w-11"></div>'}
         </header>
@@ -1270,49 +1253,49 @@
           ${renderTopBar({ showHome: false, showCoins: true, showSettings: true, showLangToggle: true })}
 
           <main class="flex-1 flex flex-col items-center justify-center text-center my-2">
-            <div class="mb-3 flex items-center justify-center gap-3">
+            <div class="mb-4 flex flex-col items-center gap-3">
               ${renderAppBadgeIcon()}
-              <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-xs sm:text-sm">
+              <div class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-200 border-[2.5px] border-zinc-900 shadow-[3px_3px_0px_#18181B] text-zinc-950 font-black text-xs sm:text-sm">
                 <span>⚡</span>
                 <span>${t('sharpFocus')}</span>
               </div>
             </div>
 
-            <h1 class="text-5xl sm:text-6xl font-black tracking-tight text-white mb-2">
-              Focus <span class="text-emerald-400">Tracker</span>
+            <h1 class="font-display text-5xl sm:text-6xl font-bold tracking-tight text-zinc-950 mb-2 leading-none">
+              Focus <span class="inline-block bg-[#10B981] text-zinc-950 px-3 py-0.5 rounded-2xl border-[3.5px] border-zinc-900 shadow-[4px_4px_0px_#18181B] -rotate-2">Tracker</span>
             </h1>
 
-            <p class="text-slate-400 text-base sm:text-lg font-medium mb-8">
+            <p class="text-zinc-700 text-base sm:text-lg font-bold mb-8 max-w-xs">
               ${t('subtitle')}
             </p>
 
-            <button onclick="startNewSession()" class="w-full max-w-xs aspect-[2.15/1] rounded-3xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-4xl tracking-wide shadow-[0_0_40px_rgba(34,197,94,0.45)] transition flex items-center justify-center gap-3">
+            <button onclick="startNewSession()" class="w-full max-w-xs py-6 rounded-3xl bg-[#FF6B35] brutal-btn text-zinc-950 font-display font-bold text-4xl tracking-wide flex items-center justify-center gap-3">
               <span>START</span>
               <span>🚀</span>
             </button>
 
             ${persisted.stats.totalCompleted > 0 ? `
-              <div class="mt-6 flex items-center gap-4 text-sm font-bold text-slate-400 bg-slate-900/80 border border-slate-800 px-5 py-2 rounded-2xl">
-                <span class="text-emerald-400">✅ ${persisted.stats.greenCount} ${t('onTimeStat')}</span>
-                <span class="text-slate-700">|</span>
-                <span class="text-red-400">⏰ ${persisted.stats.redCount} ${t('overtimeStat')}</span>
+              <div class="mt-7 flex items-center gap-4 text-sm font-black text-zinc-900 bg-white border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181B] px-5 py-2 rounded-2xl">
+                <span class="text-emerald-700">✅ ${persisted.stats.greenCount} ${t('onTimeStat')}</span>
+                <span class="text-zinc-300">|</span>
+                <span class="text-rose-600">⏰ ${persisted.stats.redCount} ${t('overtimeStat')}</span>
               </div>
             ` : ''}
           </main>
 
-          <footer class="pt-3 space-y-2.5">
-            <button onclick="navigateTo('shop')" class="w-full py-3.5 px-5 rounded-3xl bg-slate-900 hover:bg-slate-800 border-2 border-amber-500/40 flex items-center justify-between active:scale-98 transition shadow-lg">
+          <footer class="pt-4 space-y-3">
+            <button onclick="navigateTo('shop')" class="w-full py-3.5 px-5 rounded-3xl bg-amber-300 brutal-btn flex items-center justify-between">
               <div class="flex items-center gap-3">
-                <span class="text-3xl">🎁</span>
+                <div class="w-12 h-12 rounded-2xl bg-white border-[2.5px] border-zinc-900 flex items-center justify-center text-2xl">🎁</div>
                 <div class="${alignClass}">
-                  <div class="font-black text-lg sm:text-xl text-white">${t('giftShop')}</div>
-                  <div class="text-xs font-bold text-amber-400">${t('giftShopSub')}</div>
+                  <div class="font-black text-lg sm:text-xl text-zinc-950">${t('giftShop')}</div>
+                  <div class="text-xs font-extrabold text-zinc-800">${t('giftShopSub')}</div>
                 </div>
               </div>
-              <span class="text-xl text-slate-400">${arrowIcon}</span>
+              <span class="text-xl font-black text-zinc-950">${arrowIcon}</span>
             </button>
 
-            <button onclick="openShareAndInstallModal()" class="w-full py-3 px-4 rounded-2xl bg-slate-900/70 hover:bg-slate-800 border border-slate-800 text-slate-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-98 transition">
+            <button onclick="openShareAndInstallModal()" class="w-full py-3 px-4 rounded-2xl bg-white brutal-btn-sm text-zinc-900 font-black text-xs sm:text-sm flex items-center justify-center gap-2">
               <span>${t('shareBtn')}</span>
             </button>
           </footer>
@@ -1322,27 +1305,53 @@
 
     function renderSetupCount() {
       const quickNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-      const nextArrow = persisted.lang === 'he' ? '➡️' : '➡️';
+      const taskPresets = [
+        t('taskTypeHomework'),
+        t('taskTypeReading'),
+        t('taskTypePractice')
+      ];
+      const activeTask = appState.taskLabel || t('taskTypeHomework');
+
       return `
         <div class="flex-1 flex flex-col justify-between">
           ${renderTopBar({ showHome: true, showCoins: true })}
 
-          <main class="flex-1 flex flex-col items-center justify-center text-center">
-            <h2 class="text-3xl sm:text-4xl font-black text-white mb-8 leading-tight">
-              ${t('howManyExercises')}
+          <main class="flex-1 flex flex-col items-center justify-center text-center my-1">
+            <h2 class="text-2xl sm:text-3xl font-black text-zinc-950 mb-3 leading-tight">
+              ${t('whatTaskType')}
             </h2>
 
-            <div class="flex items-center justify-center gap-5 mb-8">
-              <button onclick="setExerciseCount(${appState.totalExercises - 1})" class="w-16 h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-3xl font-black text-white active:scale-90 transition">-</button>
-              <div class="w-28 h-24 rounded-3xl bg-slate-900 border-2 border-emerald-500 flex items-center justify-center text-5xl font-black text-emerald-400 tabular-nums shadow-lg">
-                ${appState.totalExercises}
-              </div>
-              <button onclick="setExerciseCount(${appState.totalExercises + 1})" class="w-16 h-16 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-3xl font-black text-white active:scale-90 transition">+</button>
+            <div class="grid grid-cols-3 gap-2 w-full mb-3">
+              ${taskPresets.map(preset => `
+                <button onclick="selectPresetTask('${preset.replace(/'/g, "\\'")}')" class="py-2.5 px-2 rounded-2xl font-black text-xs sm:text-sm brutal-btn-sm ${activeTask === preset && !appState.customTaskText ? 'bg-sky-300 text-zinc-950' : 'bg-white text-zinc-800'}">
+                  ${preset}
+                </button>
+              `).join('')}
             </div>
 
-            <div class="grid grid-cols-5 gap-2.5 w-full mb-8">
+            <input
+              type="text"
+              value="${appState.customTaskText.replace(/"/g, '&quot;')}"
+              oninput="updateCustomTaskInput(this.value)"
+              placeholder="${t('taskTypeCustomPlaceholder')}"
+              class="w-full mb-6 bg-white border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181B] rounded-2xl px-4 py-2.5 text-sm font-bold text-zinc-950 placeholder:text-zinc-400"
+            />
+
+            <h3 class="text-2xl sm:text-3xl font-black text-zinc-950 mb-5 leading-tight">
+              ${t('howManyExercises', activeTask)}
+            </h3>
+
+            <div class="flex items-center justify-center gap-5 mb-6">
+              <button onclick="setExerciseCount(${appState.totalExercises - 1})" class="w-15 h-15 w-14 h-14 rounded-2xl bg-white brutal-btn text-3xl font-black text-zinc-950">-</button>
+              <div class="w-24 h-20 rounded-3xl bg-amber-300 border-[3.5px] border-zinc-900 shadow-[6px_6px_0px_#18181B] flex items-center justify-center font-display text-5xl font-bold text-zinc-950 tabular-nums">
+                ${appState.totalExercises}
+              </div>
+              <button onclick="setExerciseCount(${appState.totalExercises + 1})" class="w-14 h-14 rounded-2xl bg-white brutal-btn text-3xl font-black text-zinc-950">+</button>
+            </div>
+
+            <div class="grid grid-cols-5 gap-2 w-full mb-6">
               ${quickNumbers.map(n => `
-                <button onclick="setExerciseCount(${n})" class="py-3.5 rounded-2xl font-black text-xl tabular-nums transition active:scale-90 ${appState.totalExercises === n ? 'bg-emerald-500 text-slate-950 shadow-lg' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">
+                <button onclick="setExerciseCount(${n})" class="py-3 rounded-2xl font-display font-bold text-lg tabular-nums brutal-btn-sm ${appState.totalExercises === n ? 'bg-[#10B981] text-zinc-950' : 'bg-white text-zinc-900'}">
                   ${n}
                 </button>
               `).join('')}
@@ -1350,8 +1359,8 @@
           </main>
 
           <footer>
-            <button onclick="confirmExerciseCount()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-2xl shadow-xl active:scale-95 transition">
-              ${t('continueBtn')} ${nextArrow}
+            <button onclick="confirmExerciseCount()" class="w-full py-5 rounded-3xl bg-[#FF6B35] brutal-btn text-zinc-950 font-black text-2xl">
+              ${t('continueBtn')} ➡️
             </button>
           </footer>
         </div>
@@ -1359,52 +1368,38 @@
     }
 
     function renderSetupTime() {
-      const presets = [2, 5, 10, 15, 20, 30, 45, 60];
-      const taskPresets = DEFAULT_TASK_PRESETS_BY_LANG[persisted.lang] || DEFAULT_TASK_PRESETS_BY_LANG.he;
+      const presets = [1, 2, 5, 10, 15, 20, 25, 30];
+      const activeTask = appState.taskLabel || t('taskTypeHomework');
       return `
         <div class="flex-1 flex flex-col justify-between">
           ${renderTopBar({
             showHome: true,
             showCoins: true,
-            centerText: t('exerciseXofY', appState.currentExerciseIndex, appState.totalExercises)
+            centerText: t('exerciseXofY', appState.currentExerciseIndex, appState.totalExercises, activeTask)
           })}
 
-          <main class="flex-1 flex flex-col items-center justify-center text-center overflow-y-auto">
-            <div class="w-full mb-6">
-              <h2 class="text-2xl sm:text-3xl font-black text-white mb-3">
-                ${t('taskNameQuestion')}
-              </h2>
-              <input type="text" value="${esc(appState.currentTaskName)}" oninput="setTaskName(this.value)" placeholder="${t('taskNamePlaceholder')}" class="w-full bg-slate-950 border-2 border-slate-700 focus:border-emerald-500 outline-none rounded-2xl px-4 py-3.5 text-white font-bold text-base text-center" />
-              <div class="flex flex-wrap justify-center gap-2 mt-3">
-                ${taskPresets.map((name, i) => `
-                  <button onclick="setTaskNameFromPreset(${i})" class="px-3 py-2 rounded-2xl text-xs font-bold active:scale-95 transition ${appState.currentTaskName === name ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">
-                    ${name}
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-
-            <h2 class="text-3xl sm:text-4xl font-black text-white mb-2">
-              ${t('howLongExercise')}
+          <main class="flex-1 flex flex-col items-center justify-center text-center">
+            <h2 class="text-2xl sm:text-3xl font-black text-zinc-950 mb-2 leading-snug">
+              ${t('howLongExercise', activeTask)}
             </h2>
-            <p class="text-slate-400 font-bold text-sm mb-8">${t('max30Mins')}</p>
+            <p class="text-zinc-600 font-extrabold text-sm mb-8">${t('max30Mins')}</p>
 
             <div class="flex items-center justify-center gap-4 mb-6">
-              <button onclick="setExerciseMinutes(${appState.selectedMinutes - 1})" class="w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-2xl font-black active:scale-90 transition">-1</button>
-              <div class="px-8 py-5 rounded-3xl bg-slate-900 border-2 border-emerald-500 flex flex-col items-center justify-center min-w-[160px] shadow-lg">
-                <span class="text-5xl font-black text-emerald-400 tabular-nums">${appState.selectedMinutes}</span>
-                <span class="text-sm font-bold text-slate-400 mt-1">${t('minutesLabel')}</span>
+              <button onclick="setExerciseMinutes(${appState.selectedMinutes - 1})" class="w-14 h-14 rounded-2xl bg-white brutal-btn text-xl font-black text-zinc-950">-1</button>
+              <div class="px-8 py-5 rounded-3xl bg-sky-200 border-[3.5px] border-zinc-900 shadow-[6px_6px_0px_#18181B] flex flex-col items-center justify-center min-w-[160px]">
+                <span class="font-display text-5xl font-bold text-zinc-950 tabular-nums">${appState.selectedMinutes}</span>
+                <span class="text-sm font-black text-zinc-800 mt-1">${t('minutesLabel')}</span>
               </div>
-              <button onclick="setExerciseMinutes(${appState.selectedMinutes + 1})" class="w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-2xl font-black active:scale-90 transition">+1</button>
+              <button onclick="setExerciseMinutes(${appState.selectedMinutes + 1})" class="w-14 h-14 rounded-2xl bg-white brutal-btn text-xl font-black text-zinc-950">+1</button>
             </div>
 
-            <div class="w-full px-2 mb-6">
-              <input type="range" min="1" max="120" value="${appState.selectedMinutes}" oninput="setExerciseMinutes(parseInt(this.value, 10))" class="w-full accent-emerald-500 h-3 bg-slate-800 rounded-lg cursor-pointer" />
+            <div class="w-full px-2 mb-7">
+              <input type="range" min="1" max="30" value="${appState.selectedMinutes}" oninput="setExerciseMinutes(parseInt(this.value, 10))" class="w-full brutal-slider" />
             </div>
 
             <div class="grid grid-cols-4 gap-2.5 w-full mb-6">
               ${presets.map(m => `
-                <button onclick="setExerciseMinutes(${m})" class="py-3 rounded-2xl font-black text-lg tabular-nums transition active:scale-90 ${appState.selectedMinutes === m ? 'bg-emerald-500 text-slate-950 shadow-md' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">
+                <button onclick="setExerciseMinutes(${m})" class="py-3 rounded-2xl font-black text-base tabular-nums brutal-btn-sm ${appState.selectedMinutes === m ? 'bg-amber-300 text-zinc-950' : 'bg-white text-zinc-900'}">
                   ${m} ${t('minShort')}
                 </button>
               `).join('')}
@@ -1412,7 +1407,7 @@
           </main>
 
           <footer>
-            <button onclick="startExerciseTimer()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-2xl shadow-[0_0_30px_rgba(34,197,94,0.4)] active:scale-95 transition">
+            <button onclick="startExerciseTimer()" class="w-full py-5 rounded-3xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-2xl">
               ${t('letsStart')}
             </button>
           </footer>
@@ -1425,31 +1420,34 @@
       const total = appState.totalSecondsAllocated;
       const isNegative = rem <= 0;
       const ratio = isNegative ? 1 : rem / total;
-      const circumference = 2 * Math.PI * 116;
+      const circumference = 2 * Math.PI * 114;
       const dashOffset = isNegative ? 0 : circumference * (1 - ratio);
+      const activeTask = appState.taskLabel || t('taskTypeHomework');
 
       return `
         <div class="flex-1 flex flex-col justify-between">
           ${renderTopBar({
             showHome: true,
             showCoins: true,
-            centerText: (appState.currentTaskName ? esc(appState.currentTaskName) + ' · ' : '') + t('exerciseXslashY', appState.currentExerciseIndex, appState.totalExercises)
+            centerText: t('exerciseXslashY', appState.currentExerciseIndex, appState.totalExercises, activeTask)
           })}
 
           <main class="flex-1 flex flex-col items-center justify-center my-2">
-            <div id="timer-card" class="w-full rounded-3xl border-4 ${isNegative ? 'border-red-500 bg-red-950/30 urgent-pulse' : 'border-emerald-500/60 bg-slate-900/90 green-glow'} p-6 sm:p-8 flex flex-col items-center justify-center relative transition-all">
+            <div id="timer-card" class="w-full brutal-card ${isNegative ? 'bg-rose-100 urgent-pulse' : 'bg-white'} p-6 sm:p-8 flex flex-col items-center justify-center relative transition-all">
               
-              <div id="timer-status-badge" class="px-4 py-1.5 rounded-full text-sm font-black mb-6 ${isNegative ? 'bg-red-500/20 text-red-400 border border-red-500/40' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'}">
+              <div id="timer-status-badge" class="px-4 py-1.5 rounded-full text-sm font-black mb-6 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] ${isNegative ? 'bg-rose-500 text-white' : 'bg-emerald-300 text-zinc-950'}">
                 ${isNegative ? t('overtimeWarning') : t('fullFocusStatus')}
               </div>
 
               <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
                 <svg class="w-full h-full -rotate-90" viewBox="0 0 260 260">
-                  <circle cx="130" cy="130" r="116" stroke="#1e293b" stroke-width="12" fill="none" />
-                  <circle id="timer-ring" cx="130" cy="130" r="116" stroke="${isNegative ? '#ef4444' : '#22c55e'}" stroke-width="12" stroke-linecap="round" fill="none" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}" style="transition: stroke-dashoffset 0.4s linear, stroke 0.3s;" />
+                  <circle cx="130" cy="130" r="114" stroke="#E4E4E7" stroke-width="16" fill="#FFFBF2" />
+                  <circle cx="130" cy="130" r="122" stroke="#18181B" stroke-width="3.5" fill="none" />
+                  <circle cx="130" cy="130" r="106" stroke="#18181B" stroke-width="3.5" fill="none" />
+                  <circle id="timer-ring" cx="130" cy="130" r="114" stroke="${isNegative ? '#EF4444' : '#10B981'}" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}" style="transition: stroke-dashoffset 0.4s linear, stroke 0.3s;" />
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <div id="timer-clock" dir="ltr" class="text-7xl sm:text-8xl font-black tracking-tight tabular-nums ${isNegative ? 'text-red-500' : 'text-emerald-400'}">
+                  <div id="timer-clock" dir="ltr" class="font-display text-7xl sm:text-8xl font-bold tracking-tight tabular-nums ${isNegative ? 'text-rose-600' : 'text-zinc-900'}">
                     ${formatTime(rem)}
                   </div>
                 </div>
@@ -1459,7 +1457,7 @@
           </main>
 
           <footer class="pt-4">
-            <button onclick="completeExercise()" class="w-full py-6 rounded-3xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-3xl shadow-[0_0_35px_rgba(34,197,94,0.45)] transition flex items-center justify-center gap-3">
+            <button onclick="completeExercise()" class="w-full py-6 rounded-3xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-3xl flex items-center justify-center gap-3">
               <span>${t('doneBtn')}</span>
               <span>✓</span>
             </button>
@@ -1478,28 +1476,24 @@
           ${renderTopBar({ showHome: true, showCoins: true })}
 
           <main class="flex-1 flex flex-col items-center justify-center text-center animate-pop">
-            <div class="text-8xl mb-4">${res.emoji}</div>
+            <div class="w-28 h-28 rounded-3xl ${isGreen ? 'bg-emerald-300' : 'bg-sky-200'} border-[3.5px] border-zinc-900 shadow-[6px_6px_0px_#18181B] flex items-center justify-center text-7xl mb-5 float-badge">
+              ${res.emoji}
+            </div>
 
-            <h2 class="text-3xl sm:text-4xl font-black mb-2 ${isGreen ? 'text-emerald-400' : 'text-slate-100'}">
+            <h2 class="text-3xl sm:text-4xl font-black mb-2 text-zinc-950">
               ${isGreen ? t('champTitle') : t('overtimeTitle')}
             </h2>
 
-            ${res.taskName ? `
-              <div class="px-4 py-1.5 rounded-full bg-slate-900 border border-slate-700 font-bold text-sm text-slate-200 mb-3 max-w-full truncate">
-                ${esc(res.taskName)}
-              </div>
-            ` : ''}
-
-            <p class="text-slate-400 font-bold text-base mb-8">
+            <p class="text-zinc-700 font-extrabold text-base mb-8">
               ${isGreen
                 ? t('savedTimeMsg', formatShortDuration(res.remainingSeconds))
                 : t('overtimeMsg', formatShortDuration(Math.abs(res.remainingSeconds)))
               }
             </p>
 
-            <div class="w-full max-w-xs rounded-3xl p-6 border-2 ${isGreen ? 'bg-amber-500/15 border-amber-400' : 'bg-slate-900 border-slate-700'} mb-6">
-              <div class="text-sm font-bold text-slate-400 mb-1">${t('earnedThisExercise')}</div>
-              <div class="flex items-center justify-center gap-2 text-5xl font-black ${isGreen ? 'text-amber-400' : 'text-slate-400'} tabular-nums">
+            <div class="w-full max-w-xs brutal-card p-6 ${isGreen ? 'bg-amber-300' : 'bg-white'} mb-6">
+              <div class="text-sm font-black text-zinc-800 mb-1">${t('earnedThisExercise')}</div>
+              <div class="flex items-center justify-center gap-2 font-display text-5xl font-bold text-zinc-950 tabular-nums">
                 <span>+${res.coins}</span>
                 <span class="text-4xl">🪙</span>
               </div>
@@ -1507,7 +1501,7 @@
           </main>
 
           <footer>
-            <button onclick="proceedAfterResult()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-2xl shadow-xl active:scale-95 transition">
+            <button onclick="proceedAfterResult()" class="w-full py-5 rounded-3xl bg-[#FF6B35] brutal-btn text-zinc-950 font-black text-2xl">
               ${isLast ? t('toSessionSummary') : t('toShortBreak')}
             </button>
           </footer>
@@ -1516,72 +1510,53 @@
     }
 
     function renderBreak() {
-      const quickBreaks = persisted.breakPresets && persisted.breakPresets.length ? persisted.breakPresets : DEFAULT_BREAK_PRESETS;
+      const quickBreaks = [1, 2, 5, 10];
+      const activeTask = appState.taskLabel || t('taskTypeHomework');
       return `
         <div class="flex-1 flex flex-col justify-between">
           ${renderTopBar({
             showHome: true,
             showCoins: true,
-            centerText: t('breakBeforeExercise', appState.currentExerciseIndex + 1)
+            centerText: t('breakBeforeExercise', appState.currentExerciseIndex + 1, activeTask)
           })}
 
           <main class="flex-1 flex flex-col items-center justify-center text-center my-2">
-            <h2 class="text-3xl font-black text-sky-400 mb-4">${t('breakTimeTitle')}</h2>
+            <h2 class="text-3xl font-black text-zinc-950 mb-4">${t('breakTimeTitle')}</h2>
 
             ${!appState.breakStarted ? `
-              <p class="text-slate-300 font-bold mb-4">${t('breakMinutesLabel')}</p>
-
-              <div class="flex items-center justify-center gap-4 mb-4">
-                <button onclick="setBreakMinutes(${appState.breakMinutes - 1})" class="w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-2xl font-black text-white active:scale-90 transition">-1</button>
-                <div class="px-7 py-4 rounded-3xl bg-slate-900 border-2 border-sky-500 flex flex-col items-center justify-center min-w-[140px] shadow-lg">
-                  <span class="text-4xl font-black text-sky-400 tabular-nums">${appState.breakMinutes}</span>
-                  <span class="text-xs font-bold text-slate-400 mt-1">${t('minutesLabel')}</span>
-                </div>
-                <button onclick="setBreakMinutes(${appState.breakMinutes + 1})" class="w-14 h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-2xl font-black text-white active:scale-90 transition">+1</button>
-              </div>
-
-              <div class="w-full px-2 mb-4">
-                <input type="range" min="1" max="60" value="${appState.breakMinutes}" oninput="setBreakMinutes(parseInt(this.value, 10))" class="w-full accent-sky-500 h-3 bg-slate-800 rounded-lg cursor-pointer" />
-              </div>
-
-              <div class="grid grid-cols-4 gap-2 w-full mb-5">
+              <p class="text-zinc-700 font-extrabold mb-4">${t('howManyBreakMins')}</p>
+              <div class="grid grid-cols-2 gap-3 w-full mb-6">
                 ${quickBreaks.map(m => `
-                  <button onclick="setBreakMinutes(${m})" class="py-3 rounded-2xl font-black text-base tabular-nums active:scale-90 transition ${appState.breakMinutes === m ? 'bg-sky-500 text-slate-950 shadow-md' : 'bg-sky-500/10 text-sky-300 border border-sky-500/40 hover:bg-sky-500/20'}">
-                    ${m} ${t('minShort')}
+                  <button onclick="startBreakTimer(${m})" class="py-5 rounded-3xl bg-sky-300 brutal-btn text-zinc-950 font-black text-2xl">
+                    ${m === 1 ? t('oneMinute') : t('xMinutes', m)}
                   </button>
                 `).join('')}
               </div>
-
-              <button onclick="startBreakTimer(${appState.breakMinutes})" class="w-full py-4 rounded-3xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xl shadow-lg active:scale-95 transition mb-6">
-                ${t('startBreakBtn', appState.breakMinutes)}
-              </button>
             ` : `
-              <div class="w-full rounded-3xl p-5 mb-5 border-2 ${appState.breakEnded ? 'bg-amber-950/40 border-amber-400 urgent-pulse' : 'bg-sky-950/40 border-sky-500/50'}">
-                <div class="text-xs font-bold mb-1 ${appState.breakEnded ? 'text-amber-300' : 'text-sky-300'}">
-                  ${appState.breakEnded ? t('breakOverBadge') : t('breakRemaining')}
-                </div>
-                <div id="break-clock" dir="ltr" class="text-6xl font-black tabular-nums ${appState.breakEnded ? 'text-amber-400' : 'text-sky-400'}">
+              <div class="w-full brutal-card bg-sky-200 p-5 mb-5">
+                <div class="text-xs font-black text-zinc-800 mb-1">${t('breakRemaining')}</div>
+                <div id="break-clock" dir="ltr" class="font-display text-6xl font-bold text-zinc-950 tabular-nums">
                   ${formatTime(appState.breakRemainingSeconds)}
                 </div>
               </div>
             `}
 
-            <div class="w-full rounded-3xl bg-slate-900 border-2 border-purple-500/40 p-5 text-center shadow-lg">
-              <div class="inline-block px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-xs font-black mb-3">
+            <div class="w-full brutal-card bg-purple-200 p-5 text-center">
+              <div class="inline-block px-3.5 py-1 rounded-full bg-white border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] text-zinc-950 text-xs font-black mb-3">
                 ${t('randomBreakTaskBadge')}
               </div>
-              <div class="text-2xl font-black text-white mb-4 leading-snug min-h-[64px] flex items-center justify-center">
+              <div class="text-2xl font-black text-zinc-950 mb-4 leading-snug min-h-[64px] flex items-center justify-center">
                 ${appState.currentBreakTask}
               </div>
-              <button onclick="pickRandomBreakTask(true)" class="px-5 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm active:scale-95 transition">
+              <button onclick="pickRandomBreakTask(true)" class="px-5 py-2.5 rounded-2xl bg-amber-300 brutal-btn-sm text-zinc-950 font-black text-sm">
                 ${t('rollAnotherTask')}
               </button>
             </div>
           </main>
 
           <footer class="pt-4">
-            <button onclick="nextExerciseFromBreak()" class="w-full py-5 rounded-3xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xl sm:text-2xl shadow-xl active:scale-95 transition ${appState.breakEnded ? 'green-glow' : ''}">
-              ${appState.breakEnded ? t('backToTaskBtn') : t('skipBreakNext') + ' ➡️'}
+            <button onclick="nextExerciseFromBreak()" class="w-full py-5 rounded-3xl bg-[#10B981] brutal-btn text-zinc-950 font-black text-xl sm:text-2xl">
+              ${t('skipBreakNext')} ➡️
             </button>
           </footer>
         </div>
@@ -1591,6 +1566,7 @@
     function renderSummary() {
       const sessionCoins = appState.sessionResults.reduce((sum, r) => sum + r.coins, 0);
       const greenTotal = appState.sessionResults.filter(r => r.status === 'green').length;
+      const activeTask = appState.taskLabel || t('taskTypeHomework');
 
       return `
         <div class="flex-1 flex flex-col justify-between">
@@ -1598,12 +1574,12 @@
 
           <main class="flex-1 flex flex-col my-2 overflow-y-auto">
             <div class="text-center mb-6">
-              <h2 class="text-4xl font-black text-white mb-2">${t('sessionSummaryTitle')}</h2>
-              <div class="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/50 px-5 py-2 rounded-2xl">
-                <span class="text-slate-200 font-bold">${t('earnedInSession')}</span>
-                <span class="text-2xl font-black text-amber-400 tabular-nums">+${sessionCoins} 🪙</span>
+              <h2 class="text-4xl font-black text-zinc-950 mb-3">${t('sessionSummaryTitle')}</h2>
+              <div class="inline-flex items-center gap-2 bg-amber-300 border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181B] px-5 py-2 rounded-2xl">
+                <span class="text-zinc-900 font-black">${t('earnedInSession')}</span>
+                <span class="font-display text-2xl font-bold text-zinc-950 tabular-nums">+${sessionCoins} 🪙</span>
               </div>
-              <div class="text-sm font-bold text-slate-400 mt-2">
+              <div class="text-sm font-extrabold text-zinc-700 mt-3">
                 ${t('finishedOnTimeCount', greenTotal, appState.sessionResults.length)}
               </div>
             </div>
@@ -1612,14 +1588,14 @@
               ${appState.sessionResults.map(r => {
                 const isGreen = r.status === 'green';
                 return `
-                  <div class="rounded-2xl p-4 border-2 flex items-center justify-between ${isGreen ? 'bg-emerald-950/30 border-emerald-500/60' : 'bg-red-950/30 border-red-500/60'}">
+                  <div class="brutal-card-sm p-4 flex items-center justify-between ${isGreen ? 'bg-emerald-200' : 'bg-rose-200'}">
                     <div class="flex items-center gap-3">
                       <span class="text-2xl">${isGreen ? '✅' : '⏰'}</span>
                       <div>
-                        <div class="font-black text-lg ${isGreen ? 'text-emerald-400' : 'text-red-400'}">
-                          ${r.taskName ? esc(r.taskName) : t('exerciseNum', r.index)}
+                        <div class="font-black text-lg text-zinc-950">
+                          ${t('exerciseNum', r.index, activeTask)}
                         </div>
-                        <div class="text-xs font-bold text-slate-300">
+                        <div class="text-xs font-extrabold text-zinc-800">
                           ${isGreen
                             ? t('finishedOnTimeDetail', formatShortDuration(r.remainingSeconds))
                             : t('overtimeDetail', formatShortDuration(Math.abs(r.remainingSeconds)))
@@ -1627,7 +1603,7 @@
                         </div>
                       </div>
                     </div>
-                    <div class="font-black text-lg tabular-nums ${isGreen ? 'text-amber-400' : 'text-slate-500'}">
+                    <div class="font-display font-bold text-lg tabular-nums px-3 py-1 rounded-xl bg-white border-2 border-zinc-900 text-zinc-950">
                       +${r.coins} 🪙
                     </div>
                   </div>
@@ -1637,10 +1613,10 @@
           </main>
 
           <footer class="grid grid-cols-2 gap-3 pt-2">
-            <button onclick="navigateTo('home')" class="py-4 rounded-3xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg active:scale-95 transition">
+            <button onclick="navigateTo('home')" class="py-4 rounded-3xl bg-white brutal-btn text-zinc-950 font-black text-lg">
               ${t('homeBtn')}
             </button>
-            <button onclick="navigateTo('shop')" class="py-4 rounded-3xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-lg shadow-lg active:scale-95 transition">
+            <button onclick="navigateTo('shop')" class="py-4 rounded-3xl bg-amber-300 brutal-btn text-zinc-950 font-black text-lg">
               ${t('giftShop')} 🎁
             </button>
           </footer>
@@ -1653,76 +1629,67 @@
         <div class="flex-1 flex flex-col justify-between">
           ${renderTopBar({ showHome: true, showCoins: true, centerText: `${t('giftShop')} 🎁` })}
 
-          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-2.5 mb-3 text-xs sm:text-sm font-bold text-emerald-300 text-center">
-            ${t('freeHugNote')}
-          </div>
-
           <div class="flex items-center justify-between mb-4">
-            <p class="text-sm font-bold text-slate-400">${t('chooseGift')}</p>
-            <button onclick="toggleShopEditMode()" class="px-4 py-2 rounded-2xl text-sm font-black transition ${appState.shopEditMode ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-200 border border-slate-700'}">
+            <p class="text-sm font-black text-zinc-700">${t('chooseGift')}</p>
+            <button onclick="toggleShopEditMode()" class="px-4 py-2 rounded-2xl text-sm font-black brutal-btn-sm ${appState.shopEditMode ? 'bg-[#10B981] text-zinc-950' : 'bg-white text-zinc-900'}">
               ${appState.shopEditMode ? t('doneEditing') : t('editShop')}
             </button>
           </div>
 
           ${appState.shopEditMode ? `
-            <form onsubmit="addNewReward(event)" class="bg-slate-900 border-2 border-dashed border-amber-500/50 rounded-3xl p-4 mb-5 space-y-3">
-              <div class="text-sm font-black text-amber-400">${t('addNewGiftHeader')}</div>
+            <form onsubmit="addNewReward(event)" class="brutal-card bg-amber-100 p-4 mb-5 space-y-3">
+              <div class="text-sm font-black text-zinc-950">${t('addNewGiftHeader')}</div>
               <div class="flex gap-2">
-                <input id="new-reward-emoji" type="text" maxlength="4" placeholder="🎁" value="🎁" class="w-14 text-center text-2xl bg-slate-950 border border-slate-700 rounded-2xl py-2.5 text-white" />
-                <input id="new-reward-title" type="text" placeholder="${t('giftNamePlaceholder')}" required class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-white font-bold text-sm" />
+                <input id="new-reward-emoji" type="text" maxlength="4" placeholder="🎁" value="🎁" class="w-14 text-center text-2xl bg-white border-[2.5px] border-zinc-900 rounded-2xl py-2.5 text-zinc-950" />
+                <input id="new-reward-title" type="text" placeholder="${t('giftNamePlaceholder')}" required class="flex-1 bg-white border-[2.5px] border-zinc-900 rounded-2xl px-3.5 py-2.5 text-zinc-950 font-bold text-sm" />
               </div>
               <div class="flex gap-2">
-                <input id="new-reward-cost" type="number" min="0" max="9999" placeholder="${t('giftCostPlaceholder')}" required class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-white font-bold text-sm" />
-                <button type="submit" class="px-6 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm">${t('addBtn')}</button>
+                <input id="new-reward-cost" type="number" min="1" max="9999" placeholder="${t('giftCostPlaceholder')}" required class="flex-1 bg-white border-[2.5px] border-zinc-900 rounded-2xl px-3.5 py-2.5 text-zinc-950 font-bold text-sm" />
+                <button type="submit" class="px-6 py-2.5 rounded-2xl bg-[#FF6B35] brutal-btn-sm text-zinc-950 font-black text-sm">${t('addBtn')}</button>
               </div>
             </form>
           ` : ''}
 
-          <main class="flex-1 space-y-3 overflow-y-auto pb-6">
+          <main class="flex-1 space-y-3.5 overflow-y-auto pb-6 px-0.5">
             ${persisted.rewards.map(r => {
-              const isFree = r.cost === 0;
-              const canAfford = isFree || persisted.coins >= r.cost;
+              const canAfford = persisted.coins >= r.cost;
               const isEditingThis = appState.shopEditMode && appState.editingRewardId === r.id;
 
               if (isEditingThis) {
                 return `
-                  <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl p-4 space-y-3">
+                  <div class="brutal-card bg-amber-100 p-4 space-y-3">
                     <div class="flex gap-2">
-                      <input id="edit-emoji-${r.id}" type="text" value="${r.emoji}" class="w-14 text-center text-2xl bg-slate-950 border border-slate-700 rounded-2xl py-2" />
-                      <input id="edit-title-${r.id}" type="text" value="${r.title}" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2 font-bold text-sm" />
+                      <input id="edit-emoji-${r.id}" type="text" value="${r.emoji}" class="w-14 text-center text-2xl bg-white border-[2.5px] border-zinc-900 rounded-2xl py-2" />
+                      <input id="edit-title-${r.id}" type="text" value="${r.title}" class="flex-1 bg-white border-[2.5px] border-zinc-900 rounded-2xl px-3 py-2 font-bold text-sm" />
                     </div>
                     <div class="flex gap-2">
-                      <input id="edit-cost-${r.id}" type="number" min="0" value="${r.cost}" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3 py-2 font-bold text-sm" />
-                      <button onclick="saveEditedReward('${r.id}')" class="px-5 py-2 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm">${t('saveBtn')}</button>
+                      <input id="edit-cost-${r.id}" type="number" value="${r.cost}" class="flex-1 bg-white border-[2.5px] border-zinc-900 rounded-2xl px-3 py-2 font-bold text-sm" />
+                      <button onclick="saveEditedReward('${r.id}')" class="px-5 py-2 rounded-2xl bg-[#10B981] brutal-btn-sm text-zinc-950 font-black text-sm">${t('saveBtn')}</button>
                     </div>
                   </div>
                 `;
               }
 
               return `
-                <div class="rounded-3xl p-4 bg-slate-900 border ${canAfford && !appState.shopEditMode ? 'border-amber-500/40' : 'border-slate-800'} flex items-center justify-between gap-3">
+                <div class="brutal-card-sm p-4 ${canAfford && !appState.shopEditMode ? 'bg-white' : 'bg-zinc-100'} flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3.5">
-                    <div class="w-14 h-14 rounded-2xl bg-slate-950 flex items-center justify-center text-3xl shrink-0">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-200 border-[2.5px] border-zinc-900 flex items-center justify-center text-3xl shrink-0">
                       ${r.emoji}
                     </div>
                     <div>
-                      <div class="font-black text-base sm:text-lg text-white leading-snug">${r.title}</div>
-                      ${isFree ? `
-                        <div class="text-emerald-400 font-black text-sm mt-0.5">${t('freeLabel')} 🤗</div>
-                      ` : `
-                        <div class="text-amber-400 font-black text-sm mt-0.5 tabular-nums">${r.cost} 🪙</div>
-                      `}
+                      <div class="font-black text-base sm:text-lg text-zinc-950 leading-snug">${r.title}</div>
+                      <div class="text-amber-700 font-black text-sm mt-0.5 tabular-nums">${r.cost} 🪙</div>
                     </div>
                   </div>
 
                   ${appState.shopEditMode ? `
                     <div class="flex items-center gap-1.5 shrink-0">
-                      <button onclick="appState.editingRewardId='${r.id}'; render();" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-base">✏️</button>
-                      <button onclick="deleteReward('${r.id}')" class="w-10 h-10 rounded-xl bg-red-950 hover:bg-red-900 text-red-400 flex items-center justify-center text-base">🗑️</button>
+                      <button onclick="appState.editingRewardId='${r.id}'; render();" class="w-10 h-10 rounded-xl bg-sky-200 brutal-btn-sm flex items-center justify-center text-base">✏️</button>
+                      <button onclick="deleteReward('${r.id}')" class="w-10 h-10 rounded-xl bg-rose-300 brutal-btn-sm flex items-center justify-center text-base">🗑️</button>
                     </div>
                   ` : `
-                    <button onclick="redeemReward('${r.id}')" class="px-4 py-3 rounded-2xl font-black text-sm shrink-0 transition active:scale-95 ${isFree ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md' : canAfford ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
-                      ${isFree ? t('freeRedeemBtn') : canAfford ? t('redeemBtn') : t('notEnoughCoinsBtn')}
+                    <button onclick="redeemReward('${r.id}')" class="px-4 py-3 rounded-2xl font-black text-sm shrink-0 ${canAfford ? 'bg-amber-300 brutal-btn-sm text-zinc-950' : 'bg-zinc-200 border-2 border-zinc-400 text-zinc-500 cursor-not-allowed'}">
+                      ${canAfford ? t('redeemBtn') : t('notEnoughCoinsBtn')}
                     </button>
                   `}
                 </div>
@@ -1741,88 +1708,72 @@
         <div class="flex-1 flex flex-col justify-between">
           ${renderTopBar({ showHome: true, showCoins: true, centerText: t('settingsTitle') })}
 
-          <main class="flex-1 space-y-5 overflow-y-auto pb-8">
-            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
-              <h3 class="font-black text-lg text-white mb-3">${t('progressTracker')}</h3>
-              <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="bg-slate-950 rounded-2xl p-3">
-                  <div class="text-2xl font-black text-white tabular-nums">${total}</div>
-                  <div class="text-xs font-bold text-slate-400">${t('totalExercises')}</div>
+          <main class="flex-1 space-y-5 overflow-y-auto pb-8 px-0.5">
+            <section class="brutal-card p-5">
+              <h3 class="font-black text-lg text-zinc-950 mb-3">${t('progressTracker')}</h3>
+              <div class="grid grid-cols-3 gap-2.5 text-center">
+                <div class="bg-[#FFFBF2] border-[2.5px] border-zinc-900 rounded-2xl p-3">
+                  <div class="font-display text-2xl font-bold text-zinc-950 tabular-nums">${total}</div>
+                  <div class="text-xs font-extrabold text-zinc-600">${t('totalExercises')}</div>
                 </div>
-                <div class="bg-slate-950 rounded-2xl p-3">
-                  <div class="text-2xl font-black text-emerald-400 tabular-nums">${persisted.stats.greenCount}</div>
-                  <div class="text-xs font-bold text-slate-400">${t('onTimeGreen')}</div>
+                <div class="bg-emerald-200 border-[2.5px] border-zinc-900 rounded-2xl p-3">
+                  <div class="font-display text-2xl font-bold text-zinc-950 tabular-nums">${persisted.stats.greenCount}</div>
+                  <div class="text-xs font-extrabold text-zinc-800">${t('onTimeGreen')}</div>
                 </div>
-                <div class="bg-slate-950 rounded-2xl p-3">
-                  <div class="text-2xl font-black text-amber-400 tabular-nums">${greenPct}%</div>
-                  <div class="text-xs font-bold text-slate-400">${t('successRate')}</div>
+                <div class="bg-amber-200 border-[2.5px] border-zinc-900 rounded-2xl p-3">
+                  <div class="font-display text-2xl font-bold text-zinc-950 tabular-nums">${greenPct}%</div>
+                  <div class="text-xs font-extrabold text-zinc-800">${t('successRate')}</div>
                 </div>
               </div>
             </section>
 
-            <section class="bg-slate-900 border border-emerald-500/30 rounded-3xl p-5 flex items-center justify-between gap-3">
+            <section class="brutal-card-sm bg-sky-100 p-5 flex items-center justify-between gap-3">
               <div>
-                <div class="font-black text-base sm:text-lg text-white">📲 ${persisted.lang === 'he' ? 'התקנה ושיתוף לתלמיד' : 'Install & Share App'}</div>
-                <div class="text-xs font-bold text-slate-400">${persisted.lang === 'he' ? 'קיצור דרך למסך הבית + שליחה בוואטסאפ' : 'Add to Home Screen + WhatsApp link'}</div>
+                <div class="font-black text-base sm:text-lg text-zinc-950">📲 ${persisted.lang === 'he' ? 'התקנה ושיתוף לתלמיד' : 'Install & Share App'}</div>
+                <div class="text-xs font-bold text-zinc-700">${persisted.lang === 'he' ? 'קיצור דרך למסך הבית + שליחה בוואטסאפ' : 'Add to Home Screen + WhatsApp link'}</div>
               </div>
-              <button onclick="openShareAndInstallModal()" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm shrink-0">
+              <button onclick="openShareAndInstallModal()" class="px-4 py-2.5 rounded-2xl bg-sky-300 brutal-btn-sm text-zinc-950 font-black text-sm shrink-0">
                 ${persisted.lang === 'he' ? 'פתח' : 'Open'}
               </button>
             </section>
 
-            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex items-center justify-between">
+            <section class="brutal-card-sm p-5 flex items-center justify-between">
               <div>
-                <div class="font-black text-lg text-white">${t('soundsTitle')}</div>
-                <div class="text-xs font-bold text-slate-400">${t('soundsSub')}</div>
+                <div class="font-black text-lg text-zinc-950">${t('soundsTitle')}</div>
+                <div class="text-xs font-bold text-zinc-600">${t('soundsSub')}</div>
               </div>
-              <button onclick="toggleSound()" class="px-5 py-2.5 rounded-2xl font-black text-sm transition ${persisted.soundEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+              <button onclick="toggleSound()" class="px-5 py-2.5 rounded-2xl font-black text-sm brutal-btn-sm ${persisted.soundEnabled ? 'bg-[#10B981] text-zinc-950' : 'bg-zinc-200 text-zinc-600'}">
                 ${persisted.soundEnabled ? t('activeLabel') : t('mutedLabel')}
               </button>
             </section>
 
-            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex items-center justify-between">
+            <section class="brutal-card-sm p-5 flex items-center justify-between">
               <div>
-                <div class="font-black text-lg text-white">${t('editShopSettingsTitle')}</div>
-                <div class="text-xs font-bold text-slate-400">${t('editShopSettingsSub')}</div>
+                <div class="font-black text-lg text-zinc-950">${t('editShopSettingsTitle')}</div>
+                <div class="text-xs font-bold text-zinc-600">${t('editShopSettingsSub')}</div>
               </div>
-              <button onclick="appState.shopEditMode=true; navigateTo('shop');" class="px-4 py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-black text-sm shrink-0">
+              <button onclick="appState.shopEditMode=true; navigateTo('shop');" class="px-4 py-2.5 rounded-2xl bg-amber-300 brutal-btn-sm text-zinc-950 font-black text-sm shrink-0">
                 ${t('editShopBtn')}
               </button>
             </section>
 
-            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
-              <h3 class="font-black text-lg text-white mb-3">${t('breakTimesSettingsTitle')}</h3>
-              <form onsubmit="addBreakPreset(event)" class="flex gap-2 mb-4">
-                <input id="new-break-minutes" type="number" min="1" max="60" placeholder="${t('addBreakMinutesPlaceholder')}" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white" />
-                <button type="submit" class="px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-sm">${t('addBtn')}</button>
-              </form>
-              <div class="flex flex-wrap gap-2">
-                ${(persisted.breakPresets || []).map((m, i) => `
-                  <div class="flex items-center gap-2 bg-slate-950 px-3 py-2 rounded-2xl text-sm font-bold">
-                    <span class="tabular-nums">${m} ${t('minShort')}</span>
-                    <button onclick="deleteBreakPreset(${i})" class="text-red-400 hover:text-red-300">✕</button>
-                  </div>
-                `).join('')}
-              </div>
-            </section>
-
-            <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
-              <h3 class="font-black text-lg text-white mb-3">${t('breakTasksSettingsTitle')}</h3>
+            <section class="brutal-card p-5">
+              <h3 class="font-black text-lg text-zinc-950 mb-3">${t('breakTasksSettingsTitle')}</h3>
               <form onsubmit="addBreakTask(event)" class="flex gap-2 mb-4">
-                <input id="new-break-task" type="text" placeholder="${t('addBreakTaskPlaceholder')}" class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white" />
-                <button type="submit" class="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-black text-sm">${t('addBtn')}</button>
+                <input id="new-break-task" type="text" placeholder="${t('addBreakTaskPlaceholder')}" class="flex-1 bg-[#FFFBF2] border-[2.5px] border-zinc-900 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-zinc-950" />
+                <button type="submit" class="px-4 py-2.5 rounded-2xl bg-purple-300 brutal-btn-sm text-zinc-950 font-black text-sm">${t('addBtn')}</button>
               </form>
               <div class="space-y-2 max-h-56 overflow-y-auto">
                 ${persisted.breakTasks.map((tItem, i) => `
-                  <div class="flex items-center justify-between bg-slate-950 px-3.5 py-2.5 rounded-2xl text-sm font-bold">
+                  <div class="flex items-center justify-between bg-[#FFFBF2] border-2 border-zinc-900 px-3.5 py-2.5 rounded-2xl text-sm font-bold text-zinc-900">
                     <span>${tItem}</span>
-                    <button onclick="deleteBreakTask(${i})" class="text-red-400 hover:text-red-300 px-2">✕</button>
+                    <button onclick="deleteBreakTask(${i})" class="text-rose-600 font-black px-2">✕</button>
                   </div>
                 `).join('')}
               </div>
             </section>
 
-            <button onclick="resetAllData()" class="w-full py-3.5 rounded-2xl bg-red-950/60 hover:bg-red-900/60 border border-red-800/60 text-red-400 font-bold text-sm">
+            <button onclick="resetAllData()" class="w-full py-3.5 rounded-2xl bg-rose-200 brutal-btn-sm text-rose-900 font-black text-sm">
               ${t('resetAllBtn')}
             </button>
           </main>
