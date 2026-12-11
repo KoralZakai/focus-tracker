@@ -142,6 +142,15 @@
       animation: floatSlow 3.2s infinite ease-in-out;
     }
 
+    @keyframes sandStreamFlow {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .sand-stream {
+      stroke-dasharray: 6 6;
+      animation: sandStreamFlow 0.55s linear infinite;
+    }
+
     @keyframes bouncePop {
       0% { transform: scale(0.65); opacity: 0; }
       65% { transform: scale(1.06); opacity: 1; }
@@ -935,44 +944,63 @@
     }
 
     function updateTimerDOM() {
-      const clockEl = document.getElementById('timer-clock');
       const cardEl = document.getElementById('timer-card');
       const statusBadgeEl = document.getElementById('timer-status-badge');
-      const ringEl = document.getElementById('timer-ring');
-      if (!clockEl || !cardEl) return;
+      const topSandEl = document.getElementById('hg-top-sand');
+      const bottomSandEl = document.getElementById('hg-bottom-sand');
+      const streamEl = document.getElementById('hg-stream');
+      const glassBgEl = document.getElementById('hg-glass-bg');
+      if (!cardEl || !topSandEl || !bottomSandEl) return;
 
       const rem = appState.remainingSeconds;
       const total = appState.totalSecondsAllocated;
       const isNegative = rem <= 0;
 
-      clockEl.textContent = formatTime(rem);
-
       if (isNegative) {
-        clockEl.className = 'font-display text-7xl sm:text-8xl font-bold tracking-tight tabular-nums text-rose-600 transition-colors';
-        cardEl.className = 'w-full brutal-card bg-rose-100 p-6 sm:p-8 flex flex-col items-center justify-center relative urgent-pulse transition-all';
+        cardEl.className = 'w-full brutal-card bg-rose-100 p-4 sm:p-6 flex flex-col items-center justify-center relative urgent-pulse transition-all';
         if (statusBadgeEl) {
-          statusBadgeEl.className = 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-rose-500 text-white border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B]';
+          statusBadgeEl.className = 'px-4 py-1 rounded-full text-xs sm:text-sm font-black mb-2 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] bg-rose-500 text-white';
           statusBadgeEl.textContent = t('overtimeWarning');
         }
-        if (ringEl) {
-          ringEl.setAttribute('stroke', '#EF4444');
-          ringEl.setAttribute('stroke-dashoffset', '0');
-        }
+        topSandEl.setAttribute('y', '130');
+        topSandEl.setAttribute('height', '0');
+        bottomSandEl.setAttribute('y', '138');
+        bottomSandEl.setAttribute('height', '96');
+        bottomSandEl.setAttribute('fill', '#EF4444');
+        if (streamEl) streamEl.style.opacity = '0';
+        if (glassBgEl) glassBgEl.setAttribute('fill', '#FFE4E6');
       } else {
-        const ratio = rem / total;
-        const isLow = ratio <= 0.2;
-        clockEl.className = `font-display text-7xl sm:text-8xl font-bold tracking-tight tabular-nums ${isLow ? 'text-amber-600' : 'text-zinc-900'} transition-colors`;
+        const ratio = Math.max(0, Math.min(1, rem / total));
+        const isLow = ratio <= 0.25;
+        const sandColor = isLow ? '#F59E0B' : '#10B981';
+
         if (statusBadgeEl) {
           statusBadgeEl.className = isLow
-            ? 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-amber-300 text-zinc-950 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B]'
-            : 'px-4 py-1.5 rounded-full text-sm font-black mb-6 bg-emerald-300 text-zinc-950 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B]';
+            ? 'px-4 py-1 rounded-full text-xs sm:text-sm font-black mb-2 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] bg-amber-300 text-zinc-950'
+            : 'px-4 py-1 rounded-full text-xs sm:text-sm font-black mb-2 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] bg-emerald-300 text-zinc-950';
           statusBadgeEl.textContent = isLow ? t('lastPushWarning') : t('fullFocusStatus');
         }
-        if (ringEl) {
-          const circumference = 2 * Math.PI * 114;
-          const offset = circumference * (1 - ratio);
-          ringEl.setAttribute('stroke', isLow ? '#F59E0B' : '#10B981');
-          ringEl.setAttribute('stroke-dashoffset', String(offset));
+
+        // Top bulb spans y=36..130 (height 94)
+        const topHeight = 94 * ratio;
+        const topY = 130 - topHeight;
+        topSandEl.setAttribute('y', String(topY));
+        topSandEl.setAttribute('height', String(topHeight));
+        topSandEl.setAttribute('fill', sandColor);
+
+        // Bottom bulb spans y=138..234 (height 96)
+        const bottomHeight = 96 * (1 - ratio);
+        const bottomY = 234 - bottomHeight;
+        bottomSandEl.setAttribute('y', String(bottomY));
+        bottomSandEl.setAttribute('height', String(bottomHeight));
+        bottomSandEl.setAttribute('fill', sandColor);
+
+        if (streamEl) {
+          streamEl.setAttribute('stroke', sandColor);
+          streamEl.style.opacity = '1';
+        }
+        if (glassBgEl) {
+          glassBgEl.setAttribute('fill', isLow ? '#FEF3C7' : '#FFFBF2');
         }
       }
     }
@@ -1449,9 +1477,16 @@
       const rem = appState.remainingSeconds;
       const total = appState.totalSecondsAllocated;
       const isNegative = rem <= 0;
-      const ratio = isNegative ? 1 : rem / total;
-      const circumference = 2 * Math.PI * 114;
-      const dashOffset = isNegative ? 0 : circumference * (1 - ratio);
+      const ratio = isNegative ? 0 : Math.max(0, Math.min(1, rem / total));
+      const isLow = !isNegative && ratio <= 0.25;
+      const sandColor = isNegative ? '#EF4444' : (isLow ? '#F59E0B' : '#10B981');
+      const glassFill = isNegative ? '#FFE4E6' : (isLow ? '#FEF3C7' : '#FFFBF2');
+
+      const topHeight = 94 * ratio;
+      const topY = 130 - topHeight;
+      const bottomHeight = 96 * (1 - ratio);
+      const bottomY = 234 - bottomHeight;
+
       const activeTask = appState.taskLabel || t('taskTypeHomework');
 
       return `
@@ -1465,22 +1500,42 @@
           <main class="flex-1 min-h-0 flex flex-col items-center justify-center">
             <div id="timer-card" class="w-full brutal-card ${isNegative ? 'bg-rose-100 urgent-pulse' : 'bg-white'} p-4 sm:p-6 flex flex-col items-center justify-center relative transition-all">
               
-              <div id="timer-status-badge" class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-black mb-3 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] ${isNegative ? 'bg-rose-500 text-white' : 'bg-emerald-300 text-zinc-950'}">
-                ${isNegative ? t('overtimeWarning') : t('fullFocusStatus')}
+              <div id="timer-status-badge" class="px-4 py-1 rounded-full text-xs sm:text-sm font-black mb-2 border-[2.5px] border-zinc-900 shadow-[2px_2px_0px_#18181B] ${isNegative ? 'bg-rose-500 text-white' : (isLow ? 'bg-amber-300 text-zinc-950' : 'bg-emerald-300 text-zinc-950')}">
+                ${isNegative ? t('overtimeWarning') : (isLow ? t('lastPushWarning') : t('fullFocusStatus'))}
               </div>
 
-              <div class="relative w-52 h-52 sm:w-64 sm:h-64 flex items-center justify-center">
-                <svg class="w-full h-full -rotate-90" viewBox="0 0 260 260">
-                  <circle cx="130" cy="130" r="114" stroke="#E4E4E7" stroke-width="16" fill="#FFFBF2" />
-                  <circle cx="130" cy="130" r="122" stroke="#18181B" stroke-width="3.5" fill="none" />
-                  <circle cx="130" cy="130" r="106" stroke="#18181B" stroke-width="3.5" fill="none" />
-                  <circle id="timer-ring" cx="130" cy="130" r="114" stroke="${isNegative ? '#EF4444' : '#10B981'}" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}" style="transition: stroke-dashoffset 0.4s linear, stroke 0.3s;" />
+              <div class="w-56 h-64 sm:w-64 sm:h-72 flex items-center justify-center">
+                <svg class="w-full h-full overflow-visible" viewBox="0 0 220 270">
+                  <defs>
+                    <clipPath id="hg-bulb-clip">
+                      <path d="M 48 36 L 172 36 C 172 86, 122 114, 117 134 C 122 154, 172 182, 172 234 L 48 234 C 48 182, 98 154, 103 134 C 98 114, 48 86, 48 36 Z" />
+                    </clipPath>
+                  </defs>
+
+                  <!-- Glass interior background -->
+                  <path id="hg-glass-bg" d="M 48 36 L 172 36 C 172 86, 122 114, 117 134 C 122 154, 172 182, 172 234 L 48 234 C 48 182, 98 154, 103 134 C 98 114, 48 86, 48 36 Z" fill="${glassFill}" />
+
+                  <!-- Sand clipped strictly inside the hourglass bulbs -->
+                  <g clip-path="url(#hg-bulb-clip)">
+                    <!-- Top Sand -->
+                    <rect id="hg-top-sand" x="35" y="${topY}" width="150" height="${topHeight}" fill="${sandColor}" style="transition: y 0.5s linear, height 0.5s linear, fill 0.35s ease;" />
+                    <!-- Falling Sand Stream -->
+                    <line id="hg-stream" x1="110" y1="130" x2="110" y2="234" stroke="${sandColor}" stroke-width="6" stroke-linecap="round" class="sand-stream" style="opacity: ${isNegative ? 0 : 1}; transition: stroke 0.35s ease;" />
+                    <!-- Bottom Sand -->
+                    <rect id="hg-bottom-sand" x="35" y="${bottomY}" width="150" height="${bottomHeight}" fill="${sandColor}" style="transition: y 0.5s linear, height 0.5s linear, fill 0.35s ease;" />
+                  </g>
+
+                  <!-- Bold Tactile Glass Outline -->
+                  <path d="M 48 36 L 172 36 C 172 86, 122 114, 117 134 C 122 154, 172 182, 172 234 L 48 234 C 48 182, 98 154, 103 134 C 98 114, 48 86, 48 36 Z" fill="none" stroke="#18181B" stroke-width="6" stroke-linejoin="round" />
+
+                  <!-- Glass Shine Highlight -->
+                  <path d="M 62 50 C 62 78, 84 98, 95 114" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+                  <path d="M 62 218 C 62 192, 84 172, 95 156" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+
+                  <!-- Top & Bottom Wooden/Arcade Caps -->
+                  <rect x="34" y="18" width="152" height="18" rx="9" fill="#FF6B35" stroke="#18181B" stroke-width="5" />
+                  <rect x="34" y="234" width="152" height="18" rx="9" fill="#FF6B35" stroke="#18181B" stroke-width="5" />
                 </svg>
-                <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <div id="timer-clock" dir="ltr" class="font-display text-6xl sm:text-7xl font-bold tracking-tight tabular-nums ${isNegative ? 'text-rose-600' : 'text-zinc-900'}">
-                    ${formatTime(rem)}
-                  </div>
-                </div>
               </div>
 
             </div>
